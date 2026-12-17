@@ -2,7 +2,7 @@
 // Talks to the standalone localhost TTS service in tts/ (no cloud, no key).
 
 const NERV_TTS_URL = "http://127.0.0.1:47831";
-// "" = use the service default voice (NERV_TTS_VOICE, else M1); set F1..F5/M1..M5 to override for OpenCode only.
+// "" = use the service default voice (NERV_TTS_VOICE, else M1); set F1..F5, M1..M5 or a custom voice name to override for OpenCode only.
 const NERV_TTS_VOICE = "";
 
 const NERV_SPEAK_ICON =

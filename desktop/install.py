@@ -100,6 +100,13 @@ def install_tts():
     if r.returncode != 0:
         print("tts    SKIP: model download failed")
         return
+    # Custom voice styles dropped into tts/assets/voice_styles/ travel with install.
+    src_voices = f"{TTS_SRC}/assets/voice_styles"
+    if os.path.isdir(src_voices):
+        os.makedirs(f"{TTS_DIR}/assets/voice_styles", exist_ok=True)
+        for name in os.listdir(src_voices):
+            if name.endswith(".json"):
+                shutil.copy(f"{src_voices}/{name}", f"{TTS_DIR}/assets/voice_styles/{name}")
     start_tts_service(os.path.abspath(node), TTS_DIR)
 
 

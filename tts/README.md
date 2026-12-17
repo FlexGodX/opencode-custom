@@ -27,7 +27,7 @@ node speak.mjs --voices              # список доступных голо�
 
 - `--play` — проиграть через `afplay` (SIGTERM/SIGINT останавливают плеер).
 - `--lang auto` (по умолчанию) — кириллица → `ru`, иначе `en`; можно задать любой код Supertonic 3 (`de`, `fr`, `uk`, `na` и т.д.).
-- `--voice` — `F1`–`F5` (женские), `M1`–`M5` (мужские); по умолчанию `M1`.
+- `--voice` — имя голоса из `assets/voice_styles/<имя>.json`: пресеты `F1`–`F5` (женские), `M1`–`M5` (мужские) или свой кастомный голос; по умолчанию `M1`.
 - `--speed` — темп (0.5–2), `--steps` — число шагов синтеза (4–16, качество/скорость).
 - При отсутствии модели в `assets` она автоматически скачивается с закреплённого коммита Hugging Face (`supertone-oss-archive/supertonic-3`, ревизия `aafc6e3`); `--no-download` отключает это.
 - `speak.mjs` печатает в stdout JSON-строки состояний: `loading`, `synthesizing`, `ready` (с `out`, `synthMs`, `duration`, `lang`, `voice`), `playing`.
@@ -43,7 +43,7 @@ node speak.mjs --voices              # список доступных голо�
 | `POST /speak` | `{ "text": "...", "voice?": "F1", "lang?": "auto", "speed?": 1.05, "steps?": 8, "wait?": true }` → ждёт окончания проигрывания и возвращает `{ "ok": true }`; при `"wait": false` сразу `202 { "ok": true, "started": true }`; при остановке `{ "ok": false, "stopped": true }` |
 | `POST /stop` | останавливает текущий синтез/проигрывание → `{ "ok": true }` |
 | `GET /status` (или `/health`) | `{ "ok": true, "playing": false, "voice": "M1", "host": "127.0.0.1", "port": 47831 }` |
-| `GET /voices` | `{ "voices": ["F1", ..., "M5"], "default": "M1" }` |
+| `GET /voices` | `{ "voices": ["F1", ..., "M5", "<кастомный>"], "default": "M1" }` — все `.json` из `assets/voice_styles/` |
 
 Одновременно звучит только один запрос: новый `/speak` останавливает предыдущий. Пустой текст → `400`, тело больше 2 МБ → `400`.
 
@@ -63,9 +63,24 @@ curl -X POST http://127.0.0.1:47831/speak -H 'Content-Type: application/json' -d
 
 Стандартный голос сервера задаётся `NERV_TTS_VOICE` (по умолчанию `M1`); OpenCode-плагин не навязывает голос, если не передан, так что достаточно поменять окружение сервиса.
 
+## Кастомные голоса
+
+Supertonic 3 не клонирует голос «на лету»: голос в нём — это файл `assets/voice_styles/<имя>.json` (~0.3 МБ с тензорами `style_ttl` и `style_dp`). Пресеты `F1`–`F5`/`M1`–`M5` — такие же файлы. Сервис принимает любой голос из этой папки (имя `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`, файл `.json`), перезапуск сервера не нужен: `/voices` и `/speak` читают папку при запросе.
+
+Как сделать свой голос:
+
+1. **Запись.** 10–30 секунд чистой речи одного человека: без музыки, эха и шума, WAV 16–24 кГц mono; лучше 3–5 разных фраз и сохранить их точный текст. Обязательно явное согласие человека на клонирование/использование голоса.
+2. **Style JSON.** Обучение стиля под Supertonic 3: сообществом-скрипт [`saurabhv749/supertonic3-voice-clone`](https://github.com/saurabhv749/supertonic3-voice-clone) (MIT; ~2.6 ГБ GPU, 6–30 минут, есть HF Space `sam749/supertonic3-custom-styles`) или [`Mimocro/supertonic-voice-cloning`](https://github.com/Mimocro/supertonic-voice-cloning); нужен NVIDIA GPU/Colab. Также готовые/заказные стили есть у SuperClonica, а ранее купленный Voice Builder JSON можно использовать напрямую (сам Voice Builder закрыт 31.08.2026). Свойство: стиль переносит тембр и манеру, но не идеальную эмоциональность.
+3. **Установка.** Положить файл в `assets/voice_styles/<имя>.json` (в репозитории — `tts/assets/voice_styles/`, для OpenCode — `~/.config/opencode/plugins/nerv-theme/tts/assets/voice_styles/<имя>.json`). Проверить: `node speak.mjs --voices`.
+4. **Использование.** CLI: `node speak.mjs --play --voice <имя> "Привет"`; HTTP: `POST /speak {"text":"Привет","voice":"<имя>"}`; OpenCode: `NERV_TTS_VOICE=<имя> python3 desktop/install.py` или `NERV_TTS_VOICE` в `desktop/gui/speak.js`.
+
+Нужен zero-shot клон по 5–15-секундному референсу без обучения — это уже другой, более тяжёлый движок с поддержкой референс-аудио (Qwen3-TTS 0.6B Base MLX ~1.8 ГБ, Chatterbox Multilingual MLX ~3.7 ГБ, XTTS-v2 ~2 ГБ); его подключают отдельным адаптером в `speak.mjs` с тем же HTTP-контрактом.
+
+**Права.** Лицензия OpenRAIL-M и законодательство требуют согласия владельца голоса; клонировать и тем более публиковать голос актёра/знаменитости (например, Всеволода Кузнецова) без разрешения правообладателя нельзя — используйте пресеты, свои записи или лицензированные голоса.
+
 ## Как расширять и кастомизировать
 
-- **Голоса и стиль** — JSON-стили в `assets/voice_styles/<голос>.json`; `--voices` и `/voices` читают файлы из папки, новые голоса подхватываются без правки кода (формат имени `[FM][1-5].json`).
+- **Голоса и стиль** — JSON-стили в `assets/voice_styles/<голос>.json`; `--voices` и `/voices` читают все файлы из папки, новые голоса (включая кастомные) подхватываются без правки кода.
 - **Модель/языки** — `helper.js` (MIT, из `supertone-oss-archive/supertonic`) отвечает за препроцессинг, чанкование и инференс; язык передаётся в `speak.mjs --lang`.
 - **Новый движок** — замените `speak.mjs` (или добавьте ветку по env `TTS_ENGINE`); HTTP-контракт `server.mjs` (`/speak`, `/stop`, `/status`, `/voices`) остаётся тем же, клиенты менять не нужно.
 - **Другие платформы** — в `speak.mjs` плеер вынесен в `playFile()` (`/usr/bin/afplay`); замените на `ffplay`/`aplay`/`play` для Linux/Windows.

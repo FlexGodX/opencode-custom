@@ -16,6 +16,7 @@ import { loadTextToSpeech, loadVoiceStyle, writeWavFile } from "./helper.js";
 import { ensureModel, missingModelFiles } from "./download.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const VOICE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 function parseArgs(argv) {
   const args = {
@@ -79,7 +80,10 @@ export function detectLang(text) {
 function availableVoices(assets) {
   const dir = path.join(assets, "voice_styles");
   try {
-    return fs.readdirSync(dir).filter((f) => /^[FM][1-5]\.json$/.test(f)).map((f) => f.replace(".json", "")).sort();
+    return fs.readdirSync(dir)
+      .filter((f) => f.endsWith(".json") && VOICE_RE.test(f.slice(0, -5)))
+      .map((f) => f.slice(0, -5))
+      .sort();
   } catch (e) {
     return [];
   }
@@ -108,7 +112,8 @@ async function main() {
 
   if (args.voices) {
     const voices = availableVoices(assets);
-    process.stdout.write(JSON.stringify({ voices, default: /^[FM][1-5]$/.test(args.voice) ? args.voice : "M1" }) + "\n");
+    const def = VOICE_RE.test(args.voice) && voices.includes(args.voice) ? args.voice : voices.includes("M1") ? "M1" : voices[0] || "M1";
+    process.stdout.write(JSON.stringify({ voices, default: def }) + "\n");
     return;
   }
 
@@ -129,7 +134,7 @@ async function main() {
 
   const lang = args.lang === "auto" ? detectLang(text) : args.lang;
   const voices = availableVoices(assets);
-  const voice = /^[FM][1-5]$/.test(args.voice) && voices.includes(args.voice) ? args.voice : voices.includes("M1") ? "M1" : voices[0];
+  const voice = VOICE_RE.test(args.voice) && voices.includes(args.voice) ? args.voice : voices.includes("M1") ? "M1" : voices[0];
   if (!voice) {
     process.stderr.write("nerv-tts: no voice styles found in " + assets + "\n");
     process.exit(3);

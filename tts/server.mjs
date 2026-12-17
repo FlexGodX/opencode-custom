@@ -5,6 +5,7 @@
 //   GET  /voices { voices, default }
 // The model is not kept in memory: each /speak spawns speak.mjs, which loads
 // (~0.4 s), synthesizes and plays via afplay, so idle RAM is only this process.
+import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -13,9 +14,14 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOST = process.env.NERV_TTS_HOST || "127.0.0.1";
 const PORT = Number(process.env.NERV_TTS_PORT || 47831);
-const DEFAULT_VOICE = /^[FM][1-5]$/.test(process.env.NERV_TTS_VOICE || "") ? process.env.NERV_TTS_VOICE : "M1";
+const VOICE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const ASSETS = process.env.NERV_TTS_ASSETS ? path.resolve(process.env.NERV_TTS_ASSETS) : path.join(__dirname, "assets");
+const DEFAULT_VOICE = VOICE_RE.test(process.env.NERV_TTS_VOICE || "") ? process.env.NERV_TTS_VOICE : "M1";
 const MAX_BODY = 2 * 1024 * 1024;
+
+function voiceFile(name) {
+  return path.join(ASSETS, "voice_styles", name + ".json");
+}
 
 let current = null; // { child, res, stderr, done }
 
@@ -62,8 +68,8 @@ function readJson(req) {
   });
 }
 
-function speakArgs(body) {
-  const args = ["--voice", /^[FM][1-5]$/.test(String(body.voice || "")) ? body.voice : DEFAULT_VOICE, "--assets", ASSETS];
+function speakArgs(body, voice) {
+  const args = ["--voice", voice, "--assets", ASSETS];
   if (body.lang && /^(auto|[a-z]{2,3})$/.test(String(body.lang))) args.push("--lang", String(body.lang));
   const speed = Number(body.speed);
   if (Number.isFinite(speed) && speed >= 0.5 && speed <= 2) args.push("--speed", String(speed));
@@ -120,10 +126,23 @@ const server = http.createServer(async (req, res) => {
     end(res, 400, { ok: false, error: "empty text" });
     return;
   }
+  let voice = DEFAULT_VOICE;
+  if (body.voice !== undefined && body.voice !== "") {
+    const wanted = String(body.voice);
+    if (!VOICE_RE.test(wanted)) {
+      end(res, 400, { ok: false, error: "invalid voice name" });
+      return;
+    }
+    if (!fs.existsSync(voiceFile(wanted))) {
+      end(res, 400, { ok: false, error: "unknown voice: " + wanted });
+      return;
+    }
+    voice = wanted;
+  }
 
   stopCurrent("replaced");
   const entry = { child: null, res, stderr: "", done: false };
-  const child = spawn(process.execPath, [path.join(__dirname, "speak.mjs"), "--play", ...speakArgs(body)], {
+  const child = spawn(process.execPath, [path.join(__dirname, "speak.mjs"), "--play", ...speakArgs(body, voice)], {
     cwd: __dirname,
     stdio: ["pipe", "pipe", "pipe"],
   });
