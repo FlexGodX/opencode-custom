@@ -1,100 +1,164 @@
-/* NERV buttons — EVA-UI .eu-btn language: 2px frame, uppercase display type,
-   flat fill on the main action, hard press (scale .97), glow on hover, red for
-   destructive actions. Inset ring instead of border keeps app layout intact. */
+/* NERV buttons — EVA-UI .eu-btn language with chamfered corners:
+   cut top-left and bottom-right corners (clip-path), no outlines or double
+   frames. Flat fills: dark chip for regular actions, accent fill for the main
+   action, red fill for destructive, transparent for ghost. Hover = tinted fill
+   + glow (drop-shadow follows the chamfer), press = scale .97. */
 
 [data-component="button-v2"] {
   --nb-accent: var(--nerv-accent, #f08724);
-  background: #120e0b !important;
+  --nb-cut: 8px;
+  border: 0 !important;
+  background: #17110c !important;
   background-image: none !important;
   color: var(--nb-accent) !important;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-family: var(--nerv-display);
   font-weight: 600;
-  box-shadow: inset 0 0 0 2px var(--nb-accent) !important;
+  box-shadow: none !important;
+  clip-path: polygon(
+    var(--nb-cut) 0,
+    100% 0,
+    100% calc(100% - var(--nb-cut)),
+    calc(100% - var(--nb-cut)) 100%,
+    0 100%,
+    0 var(--nb-cut)
+  );
   transition:
     transform 0.1s cubic-bezier(0.23, 1, 0.32, 1),
-    box-shadow 0.14s linear,
+    background-color 0.14s linear,
+    color 0.14s linear,
     filter 0.14s linear;
 }
 
+[data-component="button-v2"][data-size="small"] {
+  --nb-cut: 6px;
+}
+
 [data-component="button-v2"]:not(:disabled):hover {
-  filter: brightness(1.12);
-  box-shadow:
-    inset 0 0 0 2px var(--nb-accent),
-    0 0 14px color-mix(in srgb, var(--nb-accent) 42%, transparent) !important;
+  background: color-mix(in srgb, var(--nb-accent) 20%, #17110c) !important;
+  color: #fff8e6 !important;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nb-accent) 50%, transparent));
 }
 
 [data-component="button-v2"]:not(:disabled):active {
   transform: scale(0.97);
 }
 
+[data-component="button-v2"]:focus-visible:not(:disabled) {
+  outline: none;
+  background: color-mix(in srgb, var(--nb-accent) 22%, #17110c) !important;
+  filter: drop-shadow(0 0 6px var(--nb-accent)) brightness(1.1);
+}
+
 [data-component="button-v2"]:disabled {
   opacity: 0.36;
   cursor: not-allowed;
+  filter: none;
 }
 
 /* main action: filled accent, dark ink, glow */
 [data-component="button-v2"]:is([data-variant="contrast"], [data-variant="submit"]) {
   background: var(--nb-accent) !important;
   color: #0d0b09 !important;
-  text-shadow: none;
-  box-shadow:
-    inset 0 0 0 2px var(--nb-accent),
-    0 0 16px color-mix(in srgb, var(--nb-accent) 45%, transparent) !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nb-accent) 36%, transparent));
 }
 
-/* destructive: EVA-UI emergency — red fill, dark ink, red glow */
+[data-component="button-v2"]:is([data-variant="contrast"], [data-variant="submit"]):not(:disabled):hover {
+  background: var(--nb-accent) !important;
+  color: #0d0b09 !important;
+  filter: brightness(1.1) drop-shadow(0 0 10px color-mix(in srgb, var(--nb-accent) 55%, transparent));
+}
+
+/* destructive: red fill, dark ink, red glow */
 [data-component="button-v2"][data-variant="danger"] {
   --nb-accent: var(--nerv-red, #e3241b);
   background: var(--nb-accent) !important;
   color: #160302 !important;
-  box-shadow:
-    inset 0 0 0 2px var(--nb-accent),
-    0 0 16px color-mix(in srgb, var(--nb-accent) 45%, transparent) !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nb-accent) 38%, transparent));
+}
+
+[data-component="button-v2"][data-variant="danger"]:not(:disabled):hover {
+  background: var(--nb-accent) !important;
+  color: #160302 !important;
+  filter: brightness(1.1) drop-shadow(0 0 10px color-mix(in srgb, var(--nb-accent) 55%, transparent));
 }
 
 [data-component="button-v2"][data-variant="ghost-danger"] {
   --nb-accent: var(--nerv-red, #e3241b);
   background: transparent !important;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--nb-accent) 70%, transparent) !important;
 }
 
+[data-component="button-v2"][data-variant="ghost-danger"]:not(:disabled):hover {
+  background: color-mix(in srgb, var(--nerv-red, #e3241b) 18%, transparent) !important;
+  color: #fff0ec !important;
+}
+
+/* low-emphasis variants: no frame, transparent, muted tone */
 [data-component="button-v2"][data-variant="warning"] {
   --nb-accent: #ffb84d;
+  background: transparent !important;
 }
 
-/* low-emphasis variants: thin frame, same geometry */
 [data-component="button-v2"]:is(
   [data-variant="ghost"],
   [data-variant="ghost-muted"],
   [data-variant="ghost-faint"],
-  [data-variant="neutral"]
+  [data-variant="neutral"],
+  [data-variant="outline"]
 ) {
   background: transparent !important;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--nb-accent) 45%, transparent) !important;
 }
 
-/* --- icon buttons: square, framed, filled when active/primary ------------- */
+[data-component="button-v2"]:is([data-variant="ghost-muted"], [data-variant="ghost-faint"]) {
+  color: color-mix(in srgb, var(--nb-accent) 72%, #17110c) !important;
+}
+
+[data-component="button-v2"]:is([data-variant="ghost-muted"], [data-variant="ghost-faint"]):not(:disabled):hover {
+  color: #fff8e6 !important;
+}
+
+/* --- icon buttons: chamfered squares, no frame --------------------------- */
 [data-component="icon-button-v2"] {
+  --nb-cut: 5px;
+  border: 0 !important;
   border-radius: 0 !important;
+  background: transparent !important;
   color: var(--nerv-accent, #f08724) !important;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--nerv-accent, #f08724) 45%, transparent) !important;
+  box-shadow: none !important;
+  clip-path: polygon(
+    var(--nb-cut) 0,
+    100% 0,
+    100% calc(100% - var(--nb-cut)),
+    calc(100% - var(--nb-cut)) 100%,
+    0 100%,
+    0 var(--nb-cut)
+  );
   transition:
     transform 0.1s cubic-bezier(0.23, 1, 0.32, 1),
-    box-shadow 0.14s linear,
+    background-color 0.14s linear,
+    color 0.14s linear,
     filter 0.14s linear;
 }
 
 [data-component="icon-button-v2"]:not(:disabled):hover {
-  filter: brightness(1.12);
-  box-shadow:
-    inset 0 0 0 2px var(--nerv-accent, #f08724),
-    0 0 12px color-mix(in srgb, var(--nerv-accent, #f08724) 42%, transparent) !important;
+  background: color-mix(in srgb, var(--nerv-accent, #f08724) 20%, #17110c) !important;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nerv-accent, #f08724) 48%, transparent));
 }
 
 [data-component="icon-button-v2"]:not(:disabled):active {
   transform: scale(0.94);
+}
+
+[data-component="icon-button-v2"]:focus-visible:not(:disabled) {
+  outline: none;
+  background: color-mix(in srgb, var(--nerv-accent, #f08724) 22%, #17110c) !important;
+  filter: drop-shadow(0 0 6px var(--nerv-accent, #f08724)) brightness(1.1);
+}
+
+[data-component="icon-button-v2"]:disabled {
+  opacity: 0.36;
+  filter: none;
 }
 
 [data-component="icon-button-v2"]:is(
@@ -104,5 +168,15 @@
 ) {
   background: var(--nerv-accent, #f08724) !important;
   color: #0d0b09 !important;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--nerv-accent, #f08724) 45%, transparent) !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nerv-accent, #f08724) 38%, transparent));
+}
+
+[data-component="icon-button-v2"]:is(
+  [data-variant="contrast"],
+  [data-variant="submit"],
+  [aria-pressed="true"]
+):not(:disabled):hover {
+  background: var(--nerv-accent, #f08724) !important;
+  color: #0d0b09 !important;
+  filter: brightness(1.1) drop-shadow(0 0 10px color-mix(in srgb, var(--nerv-accent, #f08724) 55%, transparent));
 }
