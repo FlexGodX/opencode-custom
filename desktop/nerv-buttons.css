@@ -1,21 +1,24 @@
-/* NERV buttons — EVA-UI .eu-btn language with chamfered corners:
-   cut top-left and bottom-right corners (clip-path), no outlines or double
-   frames. Flat fills: dark chip for regular actions, accent fill for the main
-   action, red fill for destructive, transparent for ghost. Hover = tinted fill
-   + glow (drop-shadow follows the chamfer), press = scale .97. */
+/* NERV buttons — chamfered corners (cut top-left and bottom-right), no
+   outlines, but bright: regular actions sit on an accent-tinted chip with
+   bright accent text and a soft glow, the main action is fully filled with the
+   accent, destructive actions are red, ghosts stay tinted but lighter.
+   Hover = stronger tint + glow, press = scale .97. */
 
 [data-component="button-v2"] {
   --nb-accent: var(--nerv-accent, #f08724);
+  --nb-text: var(--nerv-accent-bright, #ffa31a);
   --nb-cut: 8px;
   border: 0 !important;
-  background: #17110c !important;
+  background: color-mix(in srgb, var(--nb-accent) 26%, #17110c) !important;
   background-image: none !important;
-  color: var(--nb-accent) !important;
+  color: var(--nb-text) !important;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-family: var(--nerv-display);
   font-weight: 600;
   box-shadow: none !important;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--nb-accent) 45%, transparent);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--nb-accent) 32%, transparent));
   clip-path: polygon(
     var(--nb-cut) 0,
     100% 0,
@@ -36,9 +39,9 @@
 }
 
 [data-component="button-v2"]:not(:disabled):hover {
-  background: color-mix(in srgb, var(--nb-accent) 20%, #17110c) !important;
+  background: color-mix(in srgb, var(--nb-accent) 52%, #17110c) !important;
   color: #fff8e6 !important;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nb-accent) 50%, transparent));
+  filter: brightness(1.08) drop-shadow(0 0 9px color-mix(in srgb, var(--nb-accent) 60%, transparent));
 }
 
 [data-component="button-v2"]:not(:disabled):active {
@@ -47,27 +50,31 @@
 
 [data-component="button-v2"]:focus-visible:not(:disabled) {
   outline: none;
-  background: color-mix(in srgb, var(--nb-accent) 22%, #17110c) !important;
-  filter: drop-shadow(0 0 6px var(--nb-accent)) brightness(1.1);
+  background: color-mix(in srgb, var(--nb-accent) 55%, #17110c) !important;
+  color: #fff8e6 !important;
+  filter: drop-shadow(0 0 8px var(--nb-accent)) brightness(1.1);
 }
 
 [data-component="button-v2"]:disabled {
   opacity: 0.36;
   cursor: not-allowed;
   filter: none;
+  text-shadow: none;
 }
 
-/* main action: filled accent, dark ink, glow */
+/* main action: full accent fill, dark ink, glow */
 [data-component="button-v2"]:is([data-variant="contrast"], [data-variant="submit"]) {
   background: var(--nb-accent) !important;
   color: #0d0b09 !important;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nb-accent) 36%, transparent));
+  text-shadow: none;
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--nb-accent) 48%, transparent));
 }
 
 [data-component="button-v2"]:is([data-variant="contrast"], [data-variant="submit"]):not(:disabled):hover {
-  background: var(--nb-accent) !important;
+  background: color-mix(in srgb, var(--nb-accent) 88%, #fff8e6) !important;
   color: #0d0b09 !important;
-  filter: brightness(1.1) drop-shadow(0 0 10px color-mix(in srgb, var(--nb-accent) 55%, transparent));
+  text-shadow: none;
+  filter: brightness(1.05) drop-shadow(0 0 12px color-mix(in srgb, var(--nb-accent) 62%, transparent));
 }
 
 /* destructive: red fill, dark ink, red glow */
@@ -75,31 +82,37 @@
   --nb-accent: var(--nerv-red, #e3241b);
   background: var(--nb-accent) !important;
   color: #160302 !important;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nb-accent) 38%, transparent));
+  text-shadow: none;
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--nb-accent) 45%, transparent));
 }
 
 [data-component="button-v2"][data-variant="danger"]:not(:disabled):hover {
-  background: var(--nb-accent) !important;
+  background: color-mix(in srgb, var(--nb-accent) 86%, #fff0ec) !important;
   color: #160302 !important;
-  filter: brightness(1.1) drop-shadow(0 0 10px color-mix(in srgb, var(--nb-accent) 55%, transparent));
+  text-shadow: none;
+  filter: brightness(1.05) drop-shadow(0 0 11px color-mix(in srgb, var(--nb-accent) 60%, transparent));
 }
 
 [data-component="button-v2"][data-variant="ghost-danger"] {
   --nb-accent: var(--nerv-red, #e3241b);
-  background: transparent !important;
+  --nb-text: #ff8a7a;
+  background: color-mix(in srgb, var(--nerv-red, #e3241b) 20%, #17110c) !important;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--nerv-red, #e3241b) 45%, transparent);
 }
 
 [data-component="button-v2"][data-variant="ghost-danger"]:not(:disabled):hover {
-  background: color-mix(in srgb, var(--nerv-red, #e3241b) 18%, transparent) !important;
+  background: color-mix(in srgb, var(--nerv-red, #e3241b) 42%, #17110c) !important;
   color: #fff0ec !important;
 }
 
-/* low-emphasis variants: no frame, transparent, muted tone */
+/* warning */
 [data-component="button-v2"][data-variant="warning"] {
   --nb-accent: #ffb84d;
-  background: transparent !important;
+  --nb-text: #ffd28a;
+  background: color-mix(in srgb, #ffb84d 20%, #17110c) !important;
 }
 
+/* low-emphasis variants: still tinted, just lighter */
 [data-component="button-v2"]:is(
   [data-variant="ghost"],
   [data-variant="ghost-muted"],
@@ -107,25 +120,31 @@
   [data-variant="neutral"],
   [data-variant="outline"]
 ) {
-  background: transparent !important;
+  background: color-mix(in srgb, var(--nb-accent) 15%, #17110c) !important;
 }
 
 [data-component="button-v2"]:is([data-variant="ghost-muted"], [data-variant="ghost-faint"]) {
-  color: color-mix(in srgb, var(--nb-accent) 72%, #17110c) !important;
+  --nb-text: var(--nerv-muted, #f6c08a);
+  background: color-mix(in srgb, var(--nb-accent) 9%, #17110c) !important;
+  text-shadow: none;
+  filter: none;
 }
 
 [data-component="button-v2"]:is([data-variant="ghost-muted"], [data-variant="ghost-faint"]):not(:disabled):hover {
+  background: color-mix(in srgb, var(--nb-accent) 38%, #17110c) !important;
   color: #fff8e6 !important;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nb-accent) 50%, transparent));
 }
 
-/* --- icon buttons: chamfered squares, no frame --------------------------- */
+/* --- icon buttons: bright chamfered chips, no frame --------------------- */
 [data-component="icon-button-v2"] {
   --nb-cut: 5px;
   border: 0 !important;
   border-radius: 0 !important;
-  background: transparent !important;
-  color: var(--nerv-accent, #f08724) !important;
+  background: color-mix(in srgb, var(--nerv-accent, #f08724) 22%, #17110c) !important;
+  color: var(--nerv-accent-bright, #ffa31a) !important;
   box-shadow: none !important;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--nerv-accent, #f08724) 30%, transparent));
   clip-path: polygon(
     var(--nb-cut) 0,
     100% 0,
@@ -142,8 +161,9 @@
 }
 
 [data-component="icon-button-v2"]:not(:disabled):hover {
-  background: color-mix(in srgb, var(--nerv-accent, #f08724) 20%, #17110c) !important;
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nerv-accent, #f08724) 48%, transparent));
+  background: color-mix(in srgb, var(--nerv-accent, #f08724) 48%, #17110c) !important;
+  color: #fff8e6 !important;
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--nerv-accent, #f08724) 58%, transparent));
 }
 
 [data-component="icon-button-v2"]:not(:disabled):active {
@@ -152,8 +172,9 @@
 
 [data-component="icon-button-v2"]:focus-visible:not(:disabled) {
   outline: none;
-  background: color-mix(in srgb, var(--nerv-accent, #f08724) 22%, #17110c) !important;
-  filter: drop-shadow(0 0 6px var(--nerv-accent, #f08724)) brightness(1.1);
+  background: color-mix(in srgb, var(--nerv-accent, #f08724) 52%, #17110c) !important;
+  color: #fff8e6 !important;
+  filter: drop-shadow(0 0 8px var(--nerv-accent, #f08724)) brightness(1.1);
 }
 
 [data-component="icon-button-v2"]:disabled {
@@ -168,7 +189,7 @@
 ) {
   background: var(--nerv-accent, #f08724) !important;
   color: #0d0b09 !important;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nerv-accent, #f08724) 38%, transparent));
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--nerv-accent, #f08724) 48%, transparent));
 }
 
 [data-component="icon-button-v2"]:is(
@@ -176,7 +197,7 @@
   [data-variant="submit"],
   [aria-pressed="true"]
 ):not(:disabled):hover {
-  background: var(--nerv-accent, #f08724) !important;
+  background: color-mix(in srgb, var(--nerv-accent, #f08724) 88%, #fff8e6) !important;
   color: #0d0b09 !important;
-  filter: brightness(1.1) drop-shadow(0 0 10px color-mix(in srgb, var(--nerv-accent, #f08724) 55%, transparent));
+  filter: brightness(1.05) drop-shadow(0 0 12px color-mix(in srgb, var(--nerv-accent, #f08724) 62%, transparent));
 }
