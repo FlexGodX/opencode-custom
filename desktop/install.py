@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Install the NERV theme for OpenCode (TUI + Desktop).
 
-  python3 desktop/install.py
+  python3 desktop/install.py [nerv|nerv-mono]
 
 Writes:
-  ~/.config/opencode/themes/nerv.json                     TUI theme
+  ~/.config/opencode/themes/*.json                     TUI themes (nerv, nerv-mono)
   ~/.config/opencode/plugins/nerv-theme/gui-experimental.cjs
-                                                          Desktop theme, CRT effects,
-                                                          component skin, NERV monitor
-  ~/.config/opencode/cli.json                             theme.name = nerv
+                                                          Desktop themes (NERV, NERV — Красный, NERV — Mono),
+                                                          CRT effects, component skin, NERV monitor
+  ~/.config/opencode/cli.json                             theme.name = chosen TUI theme (default nerv)
 
 Desktop plugins sources live in desktop/gui/ (plugin.cjs, monitor.js, monitor.css);
 themes in desktop/nerv*.theme.json; styles in desktop/nerv-*.css. Re-run this
