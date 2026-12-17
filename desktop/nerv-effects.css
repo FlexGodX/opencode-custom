@@ -1,12 +1,30 @@
 /* NERV CRT effects for OpenCode Desktop.
-   Injected by the nerv-theme GUI plugin. Everything is pointer-events: none. */
+   Injected by the nerv-theme GUI plugin. Everything is pointer-events: none.
+   Accent colours come from --nerv-accent*; the default is the EVA-UI orange
+   (#f08724), red is reserved for alarms and the alternate "NERV — Красный". */
 
 :root {
-  --nerv-amber: #f08724;
-  --nerv-amber-soft: rgba(240, 135, 36, 0.32);
-  --nerv-amber-glow: rgba(240, 135, 36, 0.45);
-  --nerv-rust: #5e2a0e;
-  --nerv-void: #060405;
+  --nerv-accent: #f08724;
+  --nerv-accent-bright: #ffa31a;
+  --nerv-muted: #f6c08a;
+  --nerv-rust: #7a3a12;
+  --nerv-rust-strong: #c9742e;
+  --nerv-rust-weak: #4f2610;
+  --nerv-void: #0d0b09;
+  --nerv-red: #e3241b;
+  --nerv-accent-soft: color-mix(in srgb, var(--nerv-accent) 38%, transparent);
+  --nerv-accent-glow: color-mix(in srgb, var(--nerv-accent) 60%, transparent);
+  --nerv-accent-scan: color-mix(in srgb, var(--nerv-accent) 2.5%, transparent);
+  --nerv-accent-sweep: color-mix(in srgb, var(--nerv-accent) 5%, transparent);
+}
+
+:root[data-theme="nerv-theme:nerv-red"] {
+  --nerv-accent: #ff2f24;
+  --nerv-accent-bright: #ff7468;
+  --nerv-muted: #ff9a90;
+  --nerv-rust: #9c1a13;
+  --nerv-rust-strong: #e02a1f;
+  --nerv-rust-weak: #5e120e;
 }
 
 /* --- scanlines, refresh sweep, vignette ---------------------------------- */
@@ -16,8 +34,8 @@
   z-index: 9999;
   pointer-events: none;
   background:
-    repeating-linear-gradient(0deg, rgba(240, 135, 36, 0.035) 0 1px, transparent 1px 3px),
-    radial-gradient(130% 100% at 50% 35%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+    repeating-linear-gradient(0deg, var(--nerv-accent-scan) 0 1px, transparent 1px 3px),
+    radial-gradient(130% 100% at 50% 35%, transparent 55%, rgba(0, 0, 0, 0.38) 100%);
   background-size: 100% 3px, 100% 100%;
   animation: nerv-crt 8s linear infinite, nerv-flicker 7s steps(1, end) infinite;
   opacity: 0.9;
@@ -35,7 +53,7 @@
   left: 0;
   right: 0;
   height: 28vh;
-  background: linear-gradient(180deg, transparent, rgba(240, 135, 36, 0.07) 50%, transparent);
+  background: linear-gradient(180deg, transparent, var(--nerv-accent-sweep) 50%, transparent);
   animation: nerv-sweep 8s linear infinite;
 }
 
@@ -74,7 +92,7 @@ button:hover:not(:disabled),
 [role="menuitem"]:hover,
 [role="tab"]:hover,
 [role="option"]:hover {
-  text-shadow: 0 0 8px var(--nerv-amber-glow);
+  text-shadow: 0 0 8px var(--nerv-accent-glow);
 }
 
 button:not(:disabled),
@@ -84,14 +102,14 @@ button:not(:disabled),
 }
 
 :is(a, button, input, select, textarea, [role="menuitem"], [role="tab"], [tabindex]):focus-visible {
-  outline: 1px solid var(--nerv-amber) !important;
+  outline: 1px solid var(--nerv-accent) !important;
   outline-offset: 1px;
-  box-shadow: 0 0 12px var(--nerv-amber-soft);
+  box-shadow: 0 0 12px var(--nerv-accent-soft);
 }
 
 ::selection {
-  background: var(--nerv-amber-soft);
-  color: #fff3e2;
+  background: var(--nerv-accent-soft);
+  color: #fff7ee;
 }
 
 /* --- dialog corner ticks ------------------------------------------------- */
@@ -101,7 +119,7 @@ button:not(:disabled),
   position: absolute;
   width: 14px;
   height: 14px;
-  border: 1px solid var(--nerv-amber);
+  border: 1px solid var(--nerv-accent);
   opacity: 0.5;
   pointer-events: none;
 }
@@ -141,7 +159,7 @@ button:not(:disabled),
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--nerv-amber);
+  background: var(--nerv-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
