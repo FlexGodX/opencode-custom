@@ -46,7 +46,7 @@ def main():
         themes.append(theme)
     css = "\n".join(
         open(f"{ROOT}/desktop/{name}").read()
-        for name in ("nerv-fonts.css", "nerv-typography.css", "nerv-effects.css", "nerv-components.css")
+        for name in ("nerv-fonts.css", "nerv-typography.css", "nerv-effects.css", "nerv-components.css", "nerv-buttons.css")
     ) + "\n" + open(f"{ROOT}/desktop/gui/monitor.css").read()
     monitor = open(f"{ROOT}/desktop/gui/monitor.js").read()
     template = open(f"{ROOT}/desktop/gui/plugin.cjs").read()

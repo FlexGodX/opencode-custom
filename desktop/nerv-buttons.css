@@ -1,0 +1,108 @@
+/* NERV buttons — EVA-UI .eu-btn language: 2px frame, uppercase display type,
+   flat fill on the main action, hard press (scale .97), glow on hover, red for
+   destructive actions. Inset ring instead of border keeps app layout intact. */
+
+[data-component="button-v2"] {
+  --nb-accent: var(--nerv-accent, #f08724);
+  background: #120e0b !important;
+  background-image: none !important;
+  color: var(--nb-accent) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: var(--nerv-display);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--nb-accent) !important;
+  transition:
+    transform 0.1s cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 0.14s linear,
+    filter 0.14s linear;
+}
+
+[data-component="button-v2"]:not(:disabled):hover {
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 0 0 2px var(--nb-accent),
+    0 0 14px color-mix(in srgb, var(--nb-accent) 42%, transparent) !important;
+}
+
+[data-component="button-v2"]:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+[data-component="button-v2"]:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+/* main action: filled accent, dark ink, glow */
+[data-component="button-v2"]:is([data-variant="contrast"], [data-variant="submit"]) {
+  background: var(--nb-accent) !important;
+  color: #0d0b09 !important;
+  text-shadow: none;
+  box-shadow:
+    inset 0 0 0 2px var(--nb-accent),
+    0 0 16px color-mix(in srgb, var(--nb-accent) 45%, transparent) !important;
+}
+
+/* destructive: EVA-UI emergency — red fill, dark ink, red glow */
+[data-component="button-v2"][data-variant="danger"] {
+  --nb-accent: var(--nerv-red, #e3241b);
+  background: var(--nb-accent) !important;
+  color: #160302 !important;
+  box-shadow:
+    inset 0 0 0 2px var(--nb-accent),
+    0 0 16px color-mix(in srgb, var(--nb-accent) 45%, transparent) !important;
+}
+
+[data-component="button-v2"][data-variant="ghost-danger"] {
+  --nb-accent: var(--nerv-red, #e3241b);
+  background: transparent !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--nb-accent) 70%, transparent) !important;
+}
+
+[data-component="button-v2"][data-variant="warning"] {
+  --nb-accent: #ffb84d;
+}
+
+/* low-emphasis variants: thin frame, same geometry */
+[data-component="button-v2"]:is(
+  [data-variant="ghost"],
+  [data-variant="ghost-muted"],
+  [data-variant="ghost-faint"],
+  [data-variant="neutral"]
+) {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--nb-accent) 45%, transparent) !important;
+}
+
+/* --- icon buttons: square, framed, filled when active/primary ------------- */
+[data-component="icon-button-v2"] {
+  border-radius: 0 !important;
+  color: var(--nerv-accent, #f08724) !important;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--nerv-accent, #f08724) 45%, transparent) !important;
+  transition:
+    transform 0.1s cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 0.14s linear,
+    filter 0.14s linear;
+}
+
+[data-component="icon-button-v2"]:not(:disabled):hover {
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 0 0 2px var(--nerv-accent, #f08724),
+    0 0 12px color-mix(in srgb, var(--nerv-accent, #f08724) 42%, transparent) !important;
+}
+
+[data-component="icon-button-v2"]:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+[data-component="icon-button-v2"]:is(
+  [data-variant="contrast"],
+  [data-variant="submit"],
+  [aria-pressed="true"]
+) {
+  background: var(--nerv-accent, #f08724) !important;
+  color: #0d0b09 !important;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--nerv-accent, #f08724) 45%, transparent) !important;
+}

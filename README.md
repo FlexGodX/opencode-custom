@@ -94,7 +94,8 @@ TUI эффектов не умеет: в теме только цвета. В `c
 - `themes/nerv.json` — тема TUI: полный `base` + `light`/`dark` палитры.
 - `desktop/nerv.theme.json` — тема Desktop: `palette` + `overrides`. Правь её, потом снова `install.py` (плагин генерируется из этого файла).
 - `desktop/nerv-effects.css` — CRT-эффекты Desktop, встраиваются в плагин.
-- `desktop/nerv-components.css` — скин компонентов (диалоги, тосты, кнопки, меню, поля).
+- `desktop/nerv-components.css` — скин компонентов (диалоги, тосты, меню, поля).
+- `desktop/nerv-buttons.css` — кнопки в стиле EVA-UI `.eu-btn`.
 - `desktop/nerv-typography.css` — привязка шрифтов к ролям; `desktop/nerv-fonts.css` — вшитые шрифты (генерит `build_fonts.py`).
 - `desktop/gui/` — исходники GUI-плагина: `plugin.cjs`, `monitor.js`, `monitor.css`.
 - `desktop/nerv-red.theme.json` — запасная тема «NERV — Красный» (красный акцент).
