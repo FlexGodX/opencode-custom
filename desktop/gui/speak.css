@@ -31,3 +31,190 @@
     filter: drop-shadow(0 0 10px var(--nerv-accent, #f08724)) brightness(1.12);
   }
 }
+
+.nerv-speak-btn.is-off {
+  opacity: 0.35;
+  filter: none !important;
+}
+
+/* --- top-right TTS playback HUD ------------------------------------------ */
+#nerv-tts-hud {
+  --nh-accent: var(--nerv-accent, #f08724);
+  --nh-bright: var(--nerv-accent-bright, #ffa31a);
+  --nh-ink: #fff8e6;
+  --nh-panel: #120e0b;
+  position: fixed;
+  top: 92px;
+  right: 14px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  font-family: var(--nerv-display, "Oswald", "Roboto Condensed", sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+#nerv-tts-hud button {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.nerv-tts-panel {
+  pointer-events: auto;
+  min-width: 208px;
+  padding: 8px 10px 9px;
+  background: color-mix(in srgb, var(--nh-accent) 6%, var(--nh-panel));
+  border: 1.5px solid var(--nh-accent);
+  color: var(--nh-ink);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--nh-accent) 28%, transparent);
+}
+
+.nerv-tts-panel[hidden] {
+  display: none !important;
+}
+
+.nerv-tts-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1;
+  margin-bottom: 8px;
+  white-space: nowrap;
+}
+
+.nerv-tts-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nh-accent);
+  box-shadow: 0 0 8px var(--nh-accent);
+  animation: nerv-tts-blink 1s steps(2, end) infinite;
+}
+
+@keyframes nerv-tts-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.nerv-tts-title {
+  color: var(--nh-bright);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--nh-accent) 45%, transparent);
+}
+
+.nerv-tts-voice {
+  margin-left: auto;
+  color: var(--nerv-muted, #f6c08a);
+  font-family: var(--nerv-mono, "IBM Plex Mono", monospace);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.nerv-tts-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nerv-tts-btn {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--nh-accent) 24%, #17110c);
+  color: var(--nh-bright);
+  font-family: var(--nerv-mono, "IBM Plex Mono", monospace);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  transition: background-color 0.12s linear, color 0.12s linear, filter 0.12s linear, transform 0.1s;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--nh-accent) 28%, transparent));
+}
+
+.nerv-tts-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nh-accent) 52%, #17110c);
+  color: #fff8e6;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--nh-accent) 55%, transparent));
+}
+
+.nerv-tts-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.nerv-tts-btn:disabled {
+  opacity: 0.35;
+  filter: none;
+  cursor: default;
+}
+
+.nerv-tts-stop {
+  margin-left: 4px;
+  background: color-mix(in srgb, var(--nerv-red, #e3241b) 30%, #17110c) !important;
+  color: #ff8a7a !important;
+}
+
+.nerv-tts-stop:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nerv-red, #e3241b) 55%, #17110c) !important;
+  color: #fff0ec !important;
+}
+
+.nerv-tts-rate {
+  min-width: 42px;
+  text-align: center;
+  font-family: var(--nerv-mono, "IBM Plex Mono", monospace);
+  font-size: 11px;
+  color: var(--nh-ink);
+  letter-spacing: 0.02em;
+}
+
+.nerv-tts-toggle {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  background: color-mix(in srgb, var(--nh-accent) 24%, #17110c);
+  color: var(--nh-bright);
+  font-family: var(--nerv-display, "Oswald", sans-serif);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nh-accent) 30%, transparent));
+  transition: background-color 0.12s linear, color 0.12s linear, filter 0.12s linear;
+}
+
+.nerv-tts-toggle:hover {
+  background: color-mix(in srgb, var(--nh-accent) 52%, #17110c);
+  color: #fff8e6;
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--nh-accent) 55%, transparent));
+}
+
+.nerv-tts-toggle.is-off {
+  background: color-mix(in srgb, var(--nerv-red, #e3241b) 28%, #17110c);
+  color: #ff8a7a;
+  filter: none;
+}
+
+.nerv-tts-toggle-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}

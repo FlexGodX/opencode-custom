@@ -30,6 +30,8 @@ function parseArgs(argv) {
     text: "",
     download: true,
     voices: false,
+    rate: Number(process.env.NERV_TTS_RATE) || 1.0,
+    controlFile: "",
   };
   const positional = [];
   for (let i = 2; i < argv.length; i++) {
@@ -39,6 +41,8 @@ function parseArgs(argv) {
     else if (arg === "--lang") args.lang = argv[++i] || args.lang;
     else if (arg === "--speed") args.speed = Number(argv[++i]) || args.speed;
     else if (arg === "--steps") args.steps = Number(argv[++i]) || args.steps;
+    else if (arg === "--rate") args.rate = Number(argv[++i]) || args.rate;
+    else if (arg === "--control-file") args.controlFile = argv[++i] || "";
     else if (arg === "--out") args.out = argv[++i] || "";
     else if (arg === "--assets") args.assets = path.resolve(argv[++i] || args.assets);
     else if (arg === "--text") args.text = argv[++i] || "";
@@ -113,10 +117,63 @@ function speechChunks(text, maxLen = 180) {
 }
 
 let currentPlayer = null;
+let currentPlayerNative = false;
+let currentRate = 1.0;
+let paused = false;
+let controlOffset = 0;
 const tempFiles = new Set();
+const PLAYER_BIN = process.env.NERV_TTS_PLAYER || path.join(__dirname, "nerv-player");
+const clampRate = (r) => Math.max(0.5, Math.min(2.0, Number.isFinite(r) ? r : 1.0));
+
+function writePlayer(cmd) {
+  if (!currentPlayer) return;
+  if (currentPlayerNative) {
+    try { currentPlayer.stdin.write(cmd); } catch (e) {}
+  } else if (cmd === "pause\n" || cmd === "resume\n") {
+    try { process.kill(currentPlayer.pid, cmd === "pause\n" ? "SIGSTOP" : "SIGCONT"); } catch (e) {}
+  }
+}
+
+function applyControlLine(raw) {
+  const line = raw.trim();
+  if (!line) return;
+  if (line === "pause") {
+    paused = true;
+    writePlayer("pause\n");
+  } else if (line === "resume") {
+    paused = false;
+    writePlayer("resume\n");
+  } else if (line.startsWith("rate ")) {
+    const r = parseFloat(line.slice(5));
+    if (Number.isFinite(r)) {
+      currentRate = clampRate(r);
+      writePlayer("rate " + currentRate + "\n");
+    }
+  } else if (line === "stop") {
+    stopEverything();
+  }
+}
+
+function pollControl(controlFile) {
+  try {
+    const st = fs.statSync(controlFile);
+    if (st.size < controlOffset) controlOffset = 0;
+    if (st.size > controlOffset) {
+      const fd = fs.openSync(controlFile, "r");
+      const buf = Buffer.alloc(st.size - controlOffset);
+      fs.readSync(fd, buf, 0, buf.length, controlOffset);
+      fs.closeSync(fd);
+      controlOffset = st.size;
+      for (const line of buf.toString("utf8").split("\n")) applyControlLine(line);
+    }
+  } catch (e) {}
+}
 
 function stopEverything() {
-  try { if (currentPlayer) currentPlayer.kill("SIGTERM"); } catch (e) {}
+  if (currentPlayer) {
+    writePlayer("stop\n");
+    try { currentPlayer.kill("SIGTERM"); } catch (e) {}
+  }
   for (const f of tempFiles) {
     try { fs.unlinkSync(f); } catch (e) {}
   }
@@ -125,13 +182,24 @@ function stopEverything() {
 
 function playFile(file) {
   return new Promise((resolve, reject) => {
-    const player = spawn("/usr/bin/afplay", [file], { stdio: "ignore" });
+    const native = process.platform === "darwin" && fs.existsSync(PLAYER_BIN);
+    const player = native
+      ? spawn(PLAYER_BIN, [file, String(currentRate)], { stdio: ["pipe", "ignore", "ignore"] })
+      : spawn("/usr/bin/afplay", ["-r", String(currentRate), file], { stdio: "ignore" });
     currentPlayer = player;
+    currentPlayerNative = native;
+    if (native) {
+      player.stdin.on("error", () => {});
+      if (paused) writePlayer("pause\n");
+    }
     player.once("error", reject);
     player.once("exit", (code) => {
-      if (currentPlayer === player) currentPlayer = null;
+      if (currentPlayer === player) {
+        currentPlayer = null;
+        currentPlayerNative = false;
+      }
       if (code === 0 || code === null) resolve();
-      else reject(new Error("afplay exited with code " + code));
+      else reject(new Error((native ? "nerv-player" : "afplay") + " exited with code " + code));
     });
   });
 }
@@ -171,6 +239,11 @@ async function main() {
   }
   const onnxDir = path.join(assets, "onnx");
   const voicePath = path.join(assets, "voice_styles", voice + ".json");
+  currentRate = clampRate(args.rate);
+  if (args.controlFile) {
+    try { fs.writeFileSync(args.controlFile, ""); } catch (e) {}
+    setInterval(() => pollControl(args.controlFile), 80).unref();
+  }
 
   process.once("SIGTERM", stopEverything);
   process.once("SIGINT", stopEverything);

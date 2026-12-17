@@ -20,12 +20,13 @@ node server.mjs                      # HTTP API на http://127.0.0.1:47831
 
 ```sh
 node speak.mjs [--play] [--voice M1] [--lang auto|ru|en|...] [--speed 1.05]
-               [--steps 8] [--out file.wav] [--assets dir] [--no-download]
-               [--text "текст" | "текст" | stdin]
+               [--steps 8] [--rate 1.0] [--control-file file] [--out file.wav]
+               [--assets dir] [--no-download] [--text "текст" | "текст" | stdin]
 node speak.mjs --voices              # список доступных голосов (F1–F5, M1–M5)
 ```
 
-- `--play` — проиграть через `afplay` (SIGTERM/SIGINT останавливают плеер). Для длинного текста синтез идёт по частям: первая часть синтезируется и сразу играет, следующая готовится во время звучания.
+- `--play` — проиграть (SIGTERM/SIGINT останавливают плеер). Для длинного текста синтез идёт по частям: первая часть синтезируется и сразу играет, следующая готовится во время звучания.
+- `--rate` — скорость воспроизведения 0.5–2.0 (не влияет на синтез); `--control-file` — файл команд (`pause`, `resume`, `rate 1.5`, `stop`), который опрашивает `speak.mjs` (использует HTTP-сервис). На macOS с `swiftc` собирается `nerv-player` (AVAudioPlayer: пауза/продолжение и смена скорости на лету); без него — fallback на `afplay`.
 - `--lang auto` (по умолчанию) — кириллица → `ru`, иначе `en`; можно задать любой код Supertonic 3 (`de`, `fr`, `uk`, `na` и т.д.).
 - `--voice` — имя голоса из `assets/voice_styles/<имя>.json`: пресеты `F1`–`F5` (женские), `M1`–`M5` (мужские) или свой кастомный голос; по умолчанию `M1`.
 - `--speed` — темп (0.5–2), `--steps` — число шагов синтеза (4–16, качество/скорость).
@@ -40,9 +41,11 @@ node speak.mjs --voices              # список доступных голо�
 
 | метод и путь | тело / ответ |
 |---|---|
-| `POST /speak` | `{ "text": "...", "voice?": "F1", "lang?": "auto", "speed?": 1.05, "steps?": 8, "wait?": true }` → ждёт окончания проигрывания и возвращает `{ "ok": true }`; при `"wait": false` сразу `202 { "ok": true, "started": true }`; при остановке `{ "ok": false, "stopped": true }` |
+| `POST /speak` | `{ "text": "...", "voice?": "F1", "lang?": "auto", "speed?": 1.05, "steps?": 8, "rate?": 1.0, "wait?": true }` → ждёт окончания проигрывания и возвращает `{ "ok": true }`; при `"wait": false` сразу `202 { "ok": true, "started": true }`; при остановке `{ "ok": false, "stopped": true }` |
+| `POST /pause` / `POST /resume` | пауза и продолжение текущего воспроизведения → `{ "ok": true, "paused": true/false }` |
+| `POST /rate` | `{ "rate": 1.5 }` (0.5–2.0) — скорость воспроизведения на лету → `{ "ok": true, "rate": 1.5 }` |
 | `POST /stop` | останавливает текущий синтез/проигрывание → `{ "ok": true }` |
-| `GET /status` (или `/health`) | `{ "ok": true, "playing": false, "voice": "M1", "host": "127.0.0.1", "port": 47831 }` |
+| `GET /status` (или `/health`) | `{ "ok": true, "playing": false, "paused": false, "state": "idle", "rate": 1, "voice": "M1", "host": "127.0.0.1", "port": 47831 }` |
 | `GET /voices` | `{ "voices": ["F1", ..., "M5", "<кастомный>"], "default": "M1" }` — все `.json` из `assets/voice_styles/` |
 
 Одновременно звучит только один запрос: новый `/speak` останавливает предыдущий. Пустой текст → `400`, тело больше 2 МБ → `400`.
@@ -85,7 +88,7 @@ Supertonic 3 не клонирует голос «на лету»: голос в
 - **Голоса и стиль** — JSON-стили в `assets/voice_styles/<голос>.json`; `--voices` и `/voices` читают все файлы из папки, новые голоса (включая кастомные) подхватываются без правки кода.
 - **Модель/языки** — `helper.js` (MIT, из `supertone-oss-archive/supertonic`) отвечает за препроцессинг, чанкование и инференс; язык передаётся в `speak.mjs --lang`.
 - **Новый движок** — замените `speak.mjs` (или добавьте ветку по env `TTS_ENGINE`); HTTP-контракт `server.mjs` (`/speak`, `/stop`, `/status`, `/voices`) остаётся тем же, клиенты менять не нужно.
-- **Другие платформы** — в `speak.mjs` плеер вынесен в `playFile()` (`/usr/bin/afplay`); замените на `ffplay`/`aplay`/`play` для Linux/Windows.
+- **Другие платформы** — в `speak.mjs` плеер вынесен в `playFile()` (`nerv-player` из `player.swift` на macOS, иначе `/usr/bin/afplay`); замените на `ffplay`/`aplay`/`play` для Linux/Windows. Сборка плеера: `swiftc -O -swift-version 5 player.swift -o nerv-player`.
 - **Встраивание** — либо импортируйте `speak.mjs`/`helper.js` как модули, либо поднимите `server.mjs` один раз (как это делает OpenCode-плагин через LaunchAgent) и обращайтесь по HTTP из любого приложения.
 
 ## Модель и лицензии

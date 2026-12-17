@@ -1,12 +1,17 @@
 // Localhost HTTP service for Supertonic 3 TTS. Reusable from any app:
-//   POST /speak  { text, voice?, lang?, speed?, steps?, wait? }
+//   POST /speak  { text, voice?, lang?, speed?, steps?, rate?, wait? }
+//   POST /pause  pause current playback
+//   POST /resume resume current playback
+//   POST /rate   { rate: 0.5..2.0 } change playback speed live
 //   POST /stop   stops current playback/synthesis
-//   GET  /status { ok, playing, voice, ... }
+//   GET  /status { ok, playing, paused, state, rate, voice, ... }
 //   GET  /voices { voices, default }
 // The model is not kept in memory: each /speak spawns speak.mjs, which loads
-// (~0.4 s), synthesizes and plays via afplay, so idle RAM is only this process.
+// (~0.4 s), synthesizes and plays via nerv-player/afplay, so idle RAM is only
+// this process.
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -23,7 +28,7 @@ function voiceFile(name) {
   return path.join(ASSETS, "voice_styles", name + ".json");
 }
 
-let current = null; // { child, res, stderr, done }
+let current = null; // { child, res, stderr, stdout, done, state, voice, paused, rate, controlFile }
 
 function end(res, status, body) {
   if (!res || res.writableEnded || res.destroyed) return;
@@ -39,11 +44,22 @@ function end(res, status, body) {
   } catch (e) {}
 }
 
+function sendControl(entry, cmd) {
+  if (!entry || !entry.controlFile) return;
+  try { fs.appendFileSync(entry.controlFile, cmd + "\n"); } catch (e) {}
+}
+
+function cleanupFile(file) {
+  if (!file) return;
+  try { fs.unlinkSync(file); } catch (e) {}
+}
+
 function stopCurrent(reason) {
   const cur = current;
   if (!cur) return;
   current = null;
   try { cur.child.kill("SIGTERM"); } catch (e) {}
+  cleanupFile(cur.controlFile);
   end(cur.res, 200, { ok: false, stopped: true, reason });
 }
 
@@ -90,7 +106,16 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (url.pathname === "/status" || url.pathname === "/health") {
-    end(res, 200, { ok: true, playing: !!current, voice: DEFAULT_VOICE, host: HOST, port: PORT });
+    end(res, 200, {
+      ok: true,
+      playing: !!current,
+      paused: !!(current && current.paused),
+      state: current ? current.state : "idle",
+      rate: current ? current.rate : 1.0,
+      voice: current ? current.voice : DEFAULT_VOICE,
+      host: HOST,
+      port: PORT,
+    });
     return;
   }
   if (url.pathname === "/voices") {
@@ -107,6 +132,42 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/stop" && req.method === "POST") {
     stopCurrent("stop");
     end(res, 200, { ok: true });
+    return;
+  }
+  if (url.pathname === "/pause" && req.method === "POST") {
+    if (current) {
+      current.paused = true;
+      sendControl(current, "pause");
+      end(res, 200, { ok: true, paused: true });
+    } else {
+      end(res, 200, { ok: true, paused: false });
+    }
+    return;
+  }
+  if (url.pathname === "/resume" && req.method === "POST") {
+    if (current) {
+      current.paused = false;
+      sendControl(current, "resume");
+      end(res, 200, { ok: true, paused: false });
+    } else {
+      end(res, 200, { ok: true, paused: false });
+    }
+    return;
+  }
+  if (url.pathname === "/rate" && req.method === "POST") {
+    let body;
+    try { body = await readJson(req); }
+    catch (e) { end(res, 400, { ok: false, error: String(e.message || e) }); return; }
+    const rate = Number(body.rate !== undefined ? body.rate : body.value);
+    if (!Number.isFinite(rate) || rate < 0.5 || rate > 2.0) {
+      end(res, 400, { ok: false, error: "rate must be between 0.5 and 2.0" });
+      return;
+    }
+    if (current) {
+      current.rate = rate;
+      sendControl(current, "rate " + rate);
+    }
+    end(res, 200, { ok: true, rate });
     return;
   }
   if (url.pathname !== "/speak" || req.method !== "POST") {
@@ -139,13 +200,19 @@ const server = http.createServer(async (req, res) => {
     }
     voice = wanted;
   }
+  const rate = body.rate !== undefined && Number.isFinite(Number(body.rate))
+    ? Math.max(0.5, Math.min(2.0, Number(body.rate)))
+    : 1.0;
 
   stopCurrent("replaced");
-  const entry = { child: null, res, stderr: "", done: false };
-  const child = spawn(process.execPath, [path.join(__dirname, "speak.mjs"), "--play", ...speakArgs(body, voice)], {
-    cwd: __dirname,
-    stdio: ["pipe", "pipe", "pipe"],
-  });
+  const controlFile = path.join(os.tmpdir(), "nerv-tts-ctl-" + process.pid + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8));
+  try { fs.writeFileSync(controlFile, ""); } catch (e) {}
+  const entry = { child: null, res, stderr: "", stdout: "", done: false, state: "loading", voice, paused: false, rate, controlFile };
+  const child = spawn(
+    process.execPath,
+    [path.join(__dirname, "speak.mjs"), "--play", ...speakArgs(body, voice), "--rate", String(rate), "--control-file", controlFile],
+    { cwd: __dirname, stdio: ["pipe", "pipe", "pipe"] },
+  );
   entry.child = child;
   current = entry;
   if (body.wait === false) {
@@ -155,17 +222,32 @@ const server = http.createServer(async (req, res) => {
   child.stderr.on("data", (d) => {
     entry.stderr = (entry.stderr + d.toString()).slice(-4000);
   });
-  child.stdout.on("data", () => {});
+  child.stdout.on("data", (d) => {
+    entry.stdout += d.toString();
+    let idx;
+    while ((idx = entry.stdout.indexOf("\n")) >= 0) {
+      const line = entry.stdout.slice(0, idx).trim();
+      entry.stdout = entry.stdout.slice(idx + 1);
+      if (!line) continue;
+      try {
+        const ev = JSON.parse(line);
+        if (ev.state) entry.state = ev.state === "ready" ? "synthesizing" : ev.state;
+        if (ev.voice && VOICE_RE.test(String(ev.voice))) entry.voice = String(ev.voice);
+      } catch (e) {}
+    }
+  });
   child.on("error", (err) => {
     if (entry.done) return;
     entry.done = true;
     if (current === entry) current = null;
+    cleanupFile(entry.controlFile);
     end(entry.res, 500, { ok: false, error: "spawn failed: " + (err.message || err) });
   });
   child.on("exit", (code, signal) => {
     if (entry.done) return;
     entry.done = true;
     if (current === entry) current = null;
+    cleanupFile(entry.controlFile);
     if (code === 0) {
       end(entry.res, 200, { ok: true });
     } else {

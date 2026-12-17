@@ -92,9 +92,17 @@ def install_tts():
         print("tts    SKIP: node/npm not found in PATH (speak button will report TTS unavailable)")
         return
     os.makedirs(TTS_DIR, exist_ok=True)
-    for name in ("helper.js", "speak.mjs", "server.mjs", "download.mjs", "package.json", "README.md"):
+    for name in ("helper.js", "speak.mjs", "server.mjs", "download.mjs", "package.json", "README.md", "player.swift"):
         if os.path.exists(f"{TTS_SRC}/{name}"):
             shutil.copy(f"{TTS_SRC}/{name}", f"{TTS_DIR}/{name}")
+    if sys.platform == "darwin":
+        swiftc = shutil.which("swiftc")
+        player_src = f"{TTS_DIR}/player.swift"
+        player_bin = f"{TTS_DIR}/nerv-player"
+        if swiftc and (not os.path.exists(player_bin) or os.path.getmtime(player_src) > os.path.getmtime(player_bin)):
+            b = subprocess.run([swiftc, "-O", "-swift-version", "5", player_src, "-o", player_bin], capture_output=True, text=True)
+            if b.returncode != 0:
+                print("tts    WARN: nerv-player build failed, falling back to afplay")
     if not os.path.isdir(f"{TTS_DIR}/node_modules/onnxruntime-node"):
         print("tts    installing npm dependencies...")
         r = subprocess.run([npm, "install", "--omit=dev", "--no-audit", "--no-fund"], cwd=TTS_DIR)
