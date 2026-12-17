@@ -108,7 +108,7 @@ TUI эффектов не умеет: в теме только цвета. В `c
 
 Как устроено:
 
-- `desktop/gui/speak.js` + `speak.css` — кнопка в GUI-плагине, шлёт текст на `http://127.0.0.1:47831/speak` (или `/stop`);
+- `desktop/gui/speak.js` + `speak.css` + `tts-plugin.cjs` — кнопка в отдельном GUI-плагине `~/.config/opencode/plugins/nerv-tts/gui-experimental.cjs` (переустановка темы его не сносит), шлёт текст на `http://127.0.0.1:47831/speak` (или `/stop`); ответ читается по частям, звук начинается после первого предложения;
 - `tts/server.mjs` — локальный HTTP-сервис на 127.0.0.1; на каждый `/speak` запускает `speak.mjs --play` и убивает прошлое воспроизведение; голос по умолчанию — `NERV_TTS_VOICE` (или `M1`);
 - `tts/speak.mjs` + `helper.js` + `download.mjs` — синтез Supertonic 3 в WAV, проигрывание через macOS `afplay` (нужен `node`/`npm` в PATH) и загрузка модели (~400 МБ) с закреплённого ревизией коммита HF;
 - `python3 desktop/install.py` копирует `tts/` в `~/.config/opencode/plugins/nerv-theme/tts/`, при первом запуске ставит npm-зависимости и докачивает модель, затем поднимает LaunchAgent `ai.opencode.nerv-tts` (`~/Library/LaunchAgents/ai.opencode.nerv-tts.plist`, лог `~/Library/Logs/nerv-tts.log`).
@@ -126,7 +126,7 @@ TUI эффектов не умеет: в теме только цвета. В `c
 - `desktop/nerv-components.css` — скин компонентов (диалоги, тосты, меню, поля).
 - `desktop/nerv-buttons.css` — кнопки в стиле NERV: скошенные углы, без обводок.
 - `desktop/nerv-typography.css` — привязка шрифтов к ролям; `desktop/nerv-fonts.css` — вшитые шрифты (генерит `build_fonts.py`).
-- `desktop/gui/` — исходники GUI-плагина: `plugin.cjs`, `monitor.js`, `monitor.css`, `speak.js`, `speak.css`.
+- `desktop/gui/` — исходники GUI-плагина: `plugin.cjs`, `monitor.js`, `monitor.css`, `speak.js`, `speak.css`, `tts-plugin.cjs`.
 - `tts/` — самостоятельный локальный TTS-сервис (см. `tts/README.md`): `speak.mjs`, `server.mjs`, `download.mjs`, `helper.js`, `package.json`.
 - `desktop/nerv-red.theme.json` — запасная тема «NERV — Красный» (красный акцент).
 

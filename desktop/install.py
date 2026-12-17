@@ -9,6 +9,8 @@ Writes:
                                                           Desktop themes (NERV, NERV — Красный, NERV — Mono),
                                                           CRT effects, component skin, NERV monitor,
                                                           "speak response" button
+  ~/.config/opencode/plugins/nerv-tts/gui-experimental.cjs
+                                                          standalone voice-button plugin (survives theme reinstalls)
   ~/.config/opencode/plugins/nerv-theme/tts/              standalone local TTS service from tts/
                                                           (+ npm deps and model assets)
   ~/Library/LaunchAgents/ai.opencode.nerv-tts.plist      localhost TTS bridge (macOS)
@@ -157,12 +159,23 @@ def main():
     os.makedirs(PLUGIN_DIR, exist_ok=True)
     open(f"{PLUGIN_DIR}/gui-experimental.cjs", "w").write(body)
 
+    # Separate plugin for voice: survives theme reinstalls from other branches/worktrees.
+    tts_plugin_dir = f"{CONFIG}/plugins/nerv-tts"
+    os.makedirs(tts_plugin_dir, exist_ok=True)
+    tts_template = open(f"{ROOT}/desktop/gui/tts-plugin.cjs").read()
+    tts_body = (
+        tts_template.replace("__SPEAK_CSS__", json.dumps(open(f"{ROOT}/desktop/gui/speak.css").read(), ensure_ascii=False))
+        .replace("__SPEAK__", speak)
+    )
+    open(f"{tts_plugin_dir}/gui-experimental.cjs", "w").write(tts_body)
+
     install_tts()
 
     print(f"tui    {CONFIG}/themes/{tui_theme}.json")
     print(f"cli    {cli_path}: theme={tui_theme}, animations, block cursor")
     print(f"gui    {PLUGIN_DIR}/gui-experimental.cjs")
-    print("restart OpenCode Desktop to pick up the plugin")
+    print(f"voice  {CONFIG}/plugins/nerv-tts/gui-experimental.cjs")
+    print("restart OpenCode Desktop to pick up the plugins")
 
 
 if __name__ == "__main__":

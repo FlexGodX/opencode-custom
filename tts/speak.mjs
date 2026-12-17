@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
-import { loadTextToSpeech, loadVoiceStyle, writeWavFile } from "./helper.js";
+import { loadTextToSpeech, loadVoiceStyle, writeWavFile, chunkText } from "./helper.js";
 import { ensureModel, missingModelFiles } from "./download.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -89,17 +89,47 @@ function availableVoices(assets) {
   }
 }
 
+function speechChunks(text, maxLen = 180) {
+  const chunks = [];
+  for (const raw of chunkText(text, maxLen)) {
+    const s = raw.trim();
+    if (!s) continue;
+    if (s.length <= maxLen) {
+      chunks.push(s);
+      continue;
+    }
+    let cur = "";
+    for (const word of s.split(/\s+/)) {
+      if (cur && (cur + " " + word).length > maxLen) {
+        chunks.push(cur);
+        cur = word;
+      } else {
+        cur = cur ? cur + " " + word : word;
+      }
+    }
+    if (cur) chunks.push(cur);
+  }
+  return chunks.length ? chunks : [text];
+}
+
+let currentPlayer = null;
+const tempFiles = new Set();
+
+function stopEverything() {
+  try { if (currentPlayer) currentPlayer.kill("SIGTERM"); } catch (e) {}
+  for (const f of tempFiles) {
+    try { fs.unlinkSync(f); } catch (e) {}
+  }
+  process.exit(0);
+}
+
 function playFile(file) {
   return new Promise((resolve, reject) => {
     const player = spawn("/usr/bin/afplay", [file], { stdio: "ignore" });
-    const stop = () => {
-      try { player.kill("SIGTERM"); } catch (e) {}
-      process.exit(0);
-    };
-    process.once("SIGTERM", stop);
-    process.once("SIGINT", stop);
+    currentPlayer = player;
     player.once("error", reject);
     player.once("exit", (code) => {
+      if (currentPlayer === player) currentPlayer = null;
       if (code === 0 || code === null) resolve();
       else reject(new Error("afplay exited with code " + code));
     });
@@ -142,9 +172,35 @@ async function main() {
   const onnxDir = path.join(assets, "onnx");
   const voicePath = path.join(assets, "voice_styles", voice + ".json");
 
+  process.once("SIGTERM", stopEverything);
+  process.once("SIGINT", stopEverything);
+
   process.stdout.write(JSON.stringify({ state: "loading" }) + "\n");
   const tts = await loadTextToSpeech(onnxDir, false);
   const style = loadVoiceStyle([voicePath], false);
+
+  if (args.play && !args.out) {
+    // Stream chunk by chunk: first audio starts after one short sentence instead
+    // of waiting for the whole answer to be synthesized.
+    const chunks = speechChunks(text, 180);
+    process.stdout.write(JSON.stringify({ state: "synthesizing", lang, voice, chunks: chunks.length }) + "\n");
+    let next = tts.call(chunks[0], lang, style, args.steps, args.speed);
+    let totalDur = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      const res = await next;
+      const file = path.join(os.tmpdir(), "nerv-tts-" + process.pid + "-" + i + ".wav");
+      writeWavFile(file, res.wav, tts.sampleRate);
+      tempFiles.add(file);
+      if (i + 1 < chunks.length) next = tts.call(chunks[i + 1], lang, style, args.steps, args.speed);
+      process.stdout.write(JSON.stringify({ state: "playing", chunk: i, chunks: chunks.length, out: file, duration: res.duration[0] }) + "\n");
+      await playFile(file);
+      try { fs.unlinkSync(file); } catch (e) {}
+      tempFiles.delete(file);
+      totalDur += res.duration[0];
+    }
+    process.stdout.write(JSON.stringify({ state: "done", duration: totalDur, lang, voice }) + "\n");
+    return;
+  }
 
   process.stdout.write(JSON.stringify({ state: "synthesizing", lang, voice }) + "\n");
   const start = Date.now();

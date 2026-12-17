@@ -519,7 +519,7 @@ export function sanitizeFilename(text, maxLen) {
 /**
  * Chunk text into manageable segments
  */
-function chunkText(text, maxLen = 300) {
+export function chunkText(text, maxLen = 300) {
     if (typeof text !== 'string') {
         throw new Error(`chunkText expects a string, got ${typeof text}`);
     }
