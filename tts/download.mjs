@@ -26,7 +26,18 @@ export function missingModelFiles(assets) {
   });
 }
 
+export function installCustomVoices(assets) {
+  const src = path.join(path.dirname(fileURLToPath(import.meta.url)), "voices");
+  if (!fs.existsSync(src)) return;
+  const dst = path.join(assets, "voice_styles");
+  fs.mkdirSync(dst, { recursive: true });
+  for (const name of fs.readdirSync(src)) {
+    if (name.endsWith(".json")) fs.copyFileSync(path.join(src, name), path.join(dst, name));
+  }
+}
+
 export async function ensureModel(assets, { log = () => {} } = {}) {
+  installCustomVoices(assets);
   const missing = missingModelFiles(assets);
   if (!missing.length) return false;
   log(`downloading Supertonic 3 model (${missing.length} files, ~400 MB)...`);

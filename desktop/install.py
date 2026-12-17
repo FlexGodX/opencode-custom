@@ -51,6 +51,8 @@ def start_tts_service(node, tts_dir):
     for key in ("NERV_TTS_VOICE", "NERV_TTS_LANG", "NERV_TTS_SPEED", "NERV_TTS_STEPS"):
         if os.environ.get(key):
             env[key] = os.environ[key]
+    if "NERV_TTS_VOICE" not in env and os.path.exists(f"{tts_dir}/assets/voice_styles/vedmak.json"):
+        env["NERV_TTS_VOICE"] = "vedmak"
     with open(plist_path, "wb") as f:
         plistlib.dump(
             {
@@ -89,7 +91,8 @@ def install_tts():
         return
     os.makedirs(TTS_DIR, exist_ok=True)
     for name in ("helper.js", "speak.mjs", "server.mjs", "download.mjs", "package.json", "README.md"):
-        shutil.copy(f"{TTS_SRC}/{name}", f"{TTS_DIR}/{name}")
+        if os.path.exists(f"{TTS_SRC}/{name}"):
+            shutil.copy(f"{TTS_SRC}/{name}", f"{TTS_DIR}/{name}")
     if not os.path.isdir(f"{TTS_DIR}/node_modules/onnxruntime-node"):
         print("tts    installing npm dependencies...")
         r = subprocess.run([npm, "install", "--omit=dev", "--no-audit", "--no-fund"], cwd=TTS_DIR)
@@ -100,13 +103,13 @@ def install_tts():
     if r.returncode != 0:
         print("tts    SKIP: model download failed")
         return
-    # Custom voice styles dropped into tts/assets/voice_styles/ travel with install.
-    src_voices = f"{TTS_SRC}/assets/voice_styles"
-    if os.path.isdir(src_voices):
-        os.makedirs(f"{TTS_DIR}/assets/voice_styles", exist_ok=True)
-        for name in os.listdir(src_voices):
-            if name.endswith(".json"):
-                shutil.copy(f"{src_voices}/{name}", f"{TTS_DIR}/assets/voice_styles/{name}")
+    # Custom voice styles: tracked tts/voices/ plus optional local tts/assets/voice_styles/.
+    os.makedirs(f"{TTS_DIR}/assets/voice_styles", exist_ok=True)
+    for src_voices in (f"{TTS_SRC}/voices", f"{TTS_SRC}/assets/voice_styles"):
+        if os.path.isdir(src_voices):
+            for name in os.listdir(src_voices):
+                if name.endswith(".json"):
+                    shutil.copy(f"{src_voices}/{name}", f"{TTS_DIR}/assets/voice_styles/{name}")
     start_tts_service(os.path.abspath(node), TTS_DIR)
 
 

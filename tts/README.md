@@ -71,12 +71,14 @@ Supertonic 3 не клонирует голос «на лету»: голос в
 
 1. **Запись.** 10–30 секунд чистой речи одного человека: без музыки, эха и шума, WAV 16–24 кГц mono; лучше 3–5 разных фраз и сохранить их точный текст. Обязательно явное согласие человека на клонирование/использование голоса.
 2. **Style JSON.** Обучение стиля под Supertonic 3: сообществом-скрипт [`saurabhv749/supertonic3-voice-clone`](https://github.com/saurabhv749/supertonic3-voice-clone) (MIT; ~2.6 ГБ GPU, 6–30 минут, есть HF Space `sam749/supertonic3-custom-styles`) или [`Mimocro/supertonic-voice-cloning`](https://github.com/Mimocro/supertonic-voice-cloning); нужен NVIDIA GPU/Colab. Также готовые/заказные стили есть у SuperClonica, а ранее купленный Voice Builder JSON можно использовать напрямую (сам Voice Builder закрыт 31.08.2026). Свойство: стиль переносит тембр и манеру, но не идеальную эмоциональность.
-3. **Установка.** Положить файл в `assets/voice_styles/<имя>.json` (в репозитории — `tts/assets/voice_styles/`, для OpenCode — `~/.config/opencode/plugins/nerv-theme/tts/assets/voice_styles/<имя>.json`). Проверить: `node speak.mjs --voices`.
+3. **Установка.** В репозитории положить файл в `tts/voices/<имя>.json` (его подхватывают `desktop/install.py` и `node download.mjs`) либо сразу в `assets/voice_styles/<имя>.json` (для OpenCode — `~/.config/opencode/plugins/nerv-theme/tts/assets/voice_styles/<имя>.json`). Проверить: `node speak.mjs --voices`.
 4. **Использование.** CLI: `node speak.mjs --play --voice <имя> "Привет"`; HTTP: `POST /speak {"text":"Привет","voice":"<имя>"}`; OpenCode: `NERV_TTS_VOICE=<имя> python3 desktop/install.py` или `NERV_TTS_VOICE` в `desktop/gui/speak.js`.
 
 Нужен zero-shot клон по 5–15-секундному референсу без обучения — это уже другой, более тяжёлый движок с поддержкой референс-аудио (Qwen3-TTS 0.6B Base MLX ~1.8 ГБ, Chatterbox Multilingual MLX ~3.7 ГБ, XTTS-v2 ~2 ГБ); его подключают отдельным адаптером в `speak.mjs` с тем же HTTP-контрактом.
 
-**Права.** Лицензия OpenRAIL-M и законодательство требуют согласия владельца голоса; клонировать и тем более публиковать голос актёра/знаменитости (например, Всеволода Кузнецова) без разрешения правообладателя нельзя — используйте пресеты, свои записи или лицензированные голоса.
+**Встроенный голос `vedmak`.** В `tts/voices/vedmak.json` лежит фанатский голос «в стиле Ведьмака» (низкий мужской тембр по русской озвучке Геральта из «Ведьмака 3», голос Всеволода Кузнецова), обученный локально по репликам из игры; это не официальный голос актёра и не одобрен CD PROJEKT RED. Для OpenCode он становится голосом по умолчанию, если файл есть (переопределяется `NERV_TTS_VOICE`).
+
+**Права.** Лицензия OpenRAIL-M требует согласия владельца голоса и запрещает выдавать озвучку за реальные слова актёра; используйте голос `vedmak` как фанатский стиль и не распространяйте его как официальную озвучку.
 
 ## Как расширять и кастомизировать
 
