@@ -1,0 +1,76 @@
+/* NERV typography for OpenCode Desktop.
+   Interface — Roboto Condensed (condensed grotesque, Cyrillic);
+   display   — Oswald (uppercase headings, dialog/toast titles, buttons, badges);
+   code/terminal/telemetry — IBM Plex Mono. */
+
+:root {
+  --nerv-sans: "Roboto Condensed", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --nerv-display: "Oswald", "Roboto Condensed", "Inter", sans-serif;
+  --nerv-mono: "IBM Plex Mono", "OpenMono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* The app writes --font-family-* inline on <html> from Appearance, so the
+   override has to be !important to win over the inline style. */
+html,
+:root {
+  --font-family-sans: var(--nerv-sans) !important;
+  --font-family-text: var(--nerv-sans) !important;
+  --font-family-mono: var(--nerv-mono) !important;
+  --v2-font-family-sans: var(--nerv-sans) !important;
+  --v2-font-family-code: var(--nerv-mono) !important;
+}
+
+/* --- display: headings, dialog and toast titles -------------------------- */
+[data-component="markdown"] :is(h1, h2, h3) {
+  font-family: var(--nerv-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[data-component="markdown"] :is(h4, h5, h6) {
+  font-family: var(--nerv-display);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+[data-slot="dialog-title"],
+[data-slot="dialog-header-title"],
+[data-slot="toast-v2-title"] {
+  font-family: var(--nerv-display);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* --- telemetry labels: buttons, badges, menu and field captions ---------- */
+[data-component="button-v2"] {
+  font-family: var(--nerv-display);
+  font-weight: 500;
+  letter-spacing: 0.07em;
+}
+
+[data-slot$="-badge"],
+[data-slot$="-chip"] {
+  font-family: var(--nerv-display);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+[data-slot="menu-v2-group-label"],
+[data-slot="context-menu-group-label"],
+[data-slot="field-v2-label"],
+[data-slot="input-label"] {
+  font-family: var(--nerv-display);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+/* --- data: keycaps and inline code --------------------------------------- */
+kbd,
+[data-component="keybind-v2"] {
+  font-family: var(--nerv-mono);
+}
+
+[data-component="markdown"] :is(code, kbd, samp) {
+  font-family: var(--nerv-mono);
+}
