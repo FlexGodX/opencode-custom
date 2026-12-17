@@ -78,7 +78,7 @@ const setup = (ctx) => {
           },
         ]
       },
-      render: () => safe(nervBuildMonitor) || null,
+      render: () => safe(() => nervBuildMonitor(ctx)) || null,
     }
     if (icon) page.icon = icon
     ctx.add(gui.SettingsPage, page)

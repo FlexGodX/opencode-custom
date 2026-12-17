@@ -157,6 +157,7 @@
 }
 
 .nerv-tile {
+  min-width: 0;
   border: 1.5px solid var(--nerv-rust);
   background: var(--nm-panel);
   padding: 10px 12px 11px;
@@ -185,6 +186,8 @@
 }
 
 .nerv-tile-v small {
+  flex: none;
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 400;
   color: var(--nerv-muted);
@@ -542,4 +545,64 @@
   .nerv-strip-track {
     animation: none;
   }
+}
+
+/* --- nominal alert variant (all clear) ----------------------------------- */
+.nerv-alert[data-variant="nominal"] {
+  border-color: #5ee39b;
+}
+.nerv-alert[data-variant="nominal"] .nerv-alert-rail {
+  background: #5ee39b;
+}
+.nerv-alert[data-variant="nominal"] .nerv-alert-label,
+.nerv-alert[data-variant="nominal"] .nerv-alert-title {
+  color: #5ee39b;
+}
+
+/* --- compact values in tiles --------------------------------------------- */
+.nerv-tile-v.is-small {
+  font-size: 17px;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.nerv-tile-v.is-small span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- harness stats table ------------------------------------------------- */
+.nerv-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0 24px;
+}
+
+.nerv-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--nerv-rust) 40%, transparent);
+}
+
+.nerv-stat span {
+  font-family: var(--nerv-display);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nerv-muted);
+  white-space: nowrap;
+}
+
+.nerv-stat b {
+  font-family: var(--nerv-mono);
+  font-weight: 500;
+  font-size: 11.5px;
+  color: #fff8e6;
+  text-align: right;
+  word-break: break-word;
 }
