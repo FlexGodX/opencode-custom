@@ -1,0 +1,191 @@
+/* EVA-UI component skin for OpenCode Desktop.
+   Shapes and frames follow ff.bio/ui/evangelion (alert, toast, dialog, button,
+   badge, input); all interface copy stays Russian, no decorative labels are
+   injected, only the app's own text is restyled. */
+
+:root {
+  --nerv-mono: ui-monospace, "SF Mono", "OpenCode Mono", Menlo, monospace;
+}
+
+/* --- square everything that EVA-UI draws square -------------------------- */
+[data-slot="dialog-content"],
+[data-slot="dialog-footer"],
+[data-slot="popover-content"],
+[data-slot="menu-v2-content"],
+[data-slot="select-v2-content"],
+[data-slot="tooltip-v2"],
+[data-component="card"],
+[data-slot="input-wrapper"],
+[data-slot="text-input-v2"],
+[data-component="button-v2"],
+[data-component="icon-button-v2"],
+[data-slot="menu-v2-item"],
+[data-slot="context-menu-item"],
+[data-slot="context-menu-content"],
+[data-slot="toast-v2-actions"],
+.toast-v2,
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  border-radius: 0 !important;
+}
+
+/* --- dialog: 2.5px amber frame, hazard strip, left rail ------------------- */
+[data-slot="dialog-content"] {
+  position: relative;
+  overflow: hidden;
+  border: 2.5px solid #f08724 !important;
+  background: #0b0807 !important;
+  box-shadow: 0 0 0 1px #060405, 0 0 28px rgba(240, 135, 36, 0.22) !important;
+}
+
+[data-slot="dialog-content"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: repeating-linear-gradient(-45deg, #f08724 0 6px, #060405 6px 12px);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+[data-slot="dialog-title"],
+[data-slot="dialog-header-title"] {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: #f08724;
+}
+
+[data-slot="dialog-description"] {
+  font-family: var(--nerv-mono);
+  color: #b06a33;
+}
+
+[data-slot="dialog-close-button"] {
+  color: #b06a33;
+}
+
+/* --- toast: rail of hazard stripes, uppercase title, mono body ------------ */
+.toast-v2 {
+  position: relative;
+  padding-left: 16px;
+  border: 2px solid #f08724;
+  background: #0b0807 !important;
+  box-shadow: none !important;
+}
+
+.toast-v2::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: repeating-linear-gradient(-45deg, rgba(240, 135, 36, 0.9) 0 4px, transparent 4px 8px);
+}
+
+.toast-v2 [data-slot="toast-v2-title"] {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: #f08724;
+}
+
+.toast-v2 [data-slot="toast-v2-description"] {
+  font-family: var(--nerv-mono);
+  color: #b06a33;
+}
+
+.toast-v2 [data-close-button] {
+  color: #b06a33;
+}
+
+/* --- error card: emergency variant of the alert -------------------------- */
+[data-component="tool-error-card"] {
+  border: 2px solid #e3241b !important;
+  border-radius: 0 !important;
+  background: #160505 !important;
+  box-shadow: 0 0 18px rgba(227, 36, 27, 0.18);
+}
+
+[data-component="tool-error-card"] [data-slot="tool-error-card-subtitle"],
+[data-component="tool-error-card"] [data-slot="tool-error-card-summary"] {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* --- buttons ------------------------------------------------------------- */
+[data-component="button-v2"] {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+[data-component="button-v2"]:not(:disabled):hover {
+  box-shadow: 0 0 0 1px rgba(240, 135, 36, 0.5);
+}
+
+[data-component="button-v2"]:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* --- badges and chips ---------------------------------------------------- */
+[data-slot$="-badge"],
+[data-slot$="-chip"] {
+  border: 1px solid rgba(240, 135, 36, 0.55);
+  border-radius: 0 !important;
+  color: #f08724;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 10px;
+}
+
+/* --- form controls ------------------------------------------------------- */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea {
+  font-family: var(--nerv-mono) !important;
+}
+
+input:focus,
+textarea:focus {
+  caret-color: #f08724;
+}
+
+[data-slot="field-v2-label"],
+[data-slot="input-label"] {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+  color: #b06a33;
+}
+
+/* --- menus, popovers, select lists --------------------------------------- */
+[data-slot="menu-v2-content"],
+[data-slot="popover-content"],
+[data-slot="select-v2-content"],
+[data-slot="context-menu-content"] {
+  border: 1px solid #5e2a0e !important;
+  background: #0a0706 !important;
+}
+
+[data-slot="menu-v2-group-label"],
+[data-slot="context-menu-group-label"] {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #b06a33;
+}
+
+[data-slot="menu-v2-item"],
+[data-slot="context-menu-item"] {
+  transition: background 120ms linear, box-shadow 120ms linear;
+}
+
+[data-slot="menu-v2-item"]:hover,
+[data-slot="context-menu-item"]:hover {
+  box-shadow: inset 2px 0 0 #f08724;
+}
+
+/* --- progress / activity: thin telemetry bars ---------------------------- */
+[data-component="progress"],
+[data-slot="progress-circle"] {
+  border-radius: 0 !important;
+}
