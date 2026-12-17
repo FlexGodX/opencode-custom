@@ -1,0 +1,530 @@
+/* NERV monitor page + bottom telemetry strip (unique EVA-UI pieces). */
+
+.nerv-mon {
+  --nm-ink: #fff8e6;
+  --nm-panel: #120e0b;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--nm-ink);
+  font-family: var(--nerv-sans);
+  padding-bottom: 30px;
+}
+
+.nerv-mon-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 1.5px solid var(--nerv-rust);
+  padding-bottom: 12px;
+}
+
+.nerv-mon-kicker {
+  font-family: var(--nerv-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--nerv-muted);
+  text-transform: uppercase;
+}
+
+.nerv-mon-title {
+  font-family: var(--nerv-display);
+  font-weight: 600;
+  font-size: 26px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--nerv-accent);
+  line-height: 1.05;
+  margin-top: 4px;
+}
+
+.nerv-mon-desc {
+  font-size: 13px;
+  color: var(--nerv-muted);
+  margin-top: 4px;
+}
+
+.nerv-mon-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.nerv-tag {
+  font-family: var(--nerv-display);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid var(--nerv-accent);
+  color: var(--nerv-accent);
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.nerv-tag--hot {
+  border-color: var(--nerv-red);
+  color: var(--nerv-red);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--nerv-red) 35%, transparent);
+}
+
+/* --- alerts (EVA alert: rail + label + title + desc) ---------------------- */
+.nerv-alerts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.nerv-alert {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  border: 2px solid var(--nerv-accent);
+  background: color-mix(in srgb, var(--nerv-accent) 5%, var(--nm-panel));
+}
+
+.nerv-alert[data-variant="emergency"] {
+  border-color: var(--nerv-red);
+  grid-template-columns: 16px 1fr;
+  background: color-mix(in srgb, var(--nerv-red) 8%, var(--nm-panel));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--nerv-red) 28%, transparent);
+}
+
+.nerv-alert-rail {
+  background: var(--nerv-accent);
+}
+
+.nerv-alert[data-variant="emergency"] .nerv-alert-rail {
+  background: var(--nerv-red);
+}
+
+.nerv-alert-hazard {
+  background: repeating-linear-gradient(-45deg, var(--nerv-red) 0 5px, #0d0b09 5px 10px) !important;
+  background-size: 14px 14px !important;
+  animation: nerv-hazard 0.8s linear infinite;
+}
+
+@keyframes nerv-hazard {
+  to { background-position: 14px 14px; }
+}
+
+.nerv-alert-body {
+  padding: 10px 14px 11px;
+}
+
+.nerv-alert-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.nerv-alert-label {
+  font-family: var(--nerv-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nerv-accent);
+}
+
+.nerv-alert-title {
+  font-family: var(--nerv-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nerv-accent);
+}
+
+.nerv-alert[data-variant="emergency"] .nerv-alert-label,
+.nerv-alert[data-variant="emergency"] .nerv-alert-title {
+  color: var(--nerv-red);
+}
+
+.nerv-alert-desc {
+  font-family: var(--nerv-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--nerv-muted);
+}
+
+/* --- stat tiles ----------------------------------------------------------- */
+.nerv-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.nerv-tile {
+  border: 1.5px solid var(--nerv-rust);
+  background: var(--nm-panel);
+  padding: 10px 12px 11px;
+}
+
+.nerv-tile-k {
+  font-family: var(--nerv-display);
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--nerv-muted);
+}
+
+.nerv-tile-v {
+  font-family: var(--nerv-mono);
+  font-weight: 600;
+  font-size: 26px;
+  color: var(--nerv-accent);
+  line-height: 1.15;
+  margin-top: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--nerv-accent) 35%, transparent);
+}
+
+.nerv-tile-v small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--nerv-muted);
+  text-shadow: none;
+}
+
+.nerv-tile-bar {
+  height: 3px;
+  background: color-mix(in srgb, var(--nerv-accent) 14%, transparent);
+  margin-top: 7px;
+}
+
+.nerv-tile-bar i {
+  display: block;
+  height: 100%;
+  background: var(--nerv-accent);
+  transition: width 0.8s ease;
+}
+
+/* --- cards grid ----------------------------------------------------------- */
+.nerv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .nerv-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nerv-card {
+  border: 1.5px solid var(--nerv-rust);
+  background: var(--nm-panel);
+  padding: 12px 14px 13px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nerv-card--wide {
+  grid-column: 1 / -1;
+}
+
+.nerv-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--nerv-rust) 60%, transparent);
+  padding-bottom: 7px;
+}
+
+.nerv-card-title {
+  font-family: var(--nerv-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--nerv-accent);
+}
+
+.nerv-card-meta {
+  font-family: var(--nerv-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nerv-muted);
+  white-space: nowrap;
+}
+
+/* --- hex field ------------------------------------------------------------ */
+.nerv-hex svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 190px;
+}
+
+.nerv-hex-cell {
+  fill: transparent;
+  stroke: color-mix(in srgb, var(--nerv-accent) 30%, transparent);
+  stroke-width: 1;
+}
+
+.nerv-hex-cell.is-hot {
+  fill: color-mix(in srgb, var(--nerv-accent) 22%, transparent);
+  stroke: var(--nerv-accent);
+  animation: nerv-hex 2.8s ease-in-out infinite;
+}
+
+.nerv-hex-cell.is-red {
+  fill: color-mix(in srgb, var(--nerv-red) 32%, transparent);
+  stroke: var(--nerv-red);
+  animation: nerv-hex 1.6s ease-in-out infinite;
+}
+
+@keyframes nerv-hex {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* --- countdown ------------------------------------------------------------ */
+.nerv-cd {
+  font-family: var(--nerv-mono);
+  font-weight: 600;
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--nerv-accent);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--nerv-accent) 45%, transparent);
+}
+
+.nerv-cd-bar {
+  height: 5px;
+  background: color-mix(in srgb, var(--nerv-accent) 15%, transparent);
+}
+
+.nerv-cd-bar i {
+  display: block;
+  height: 100%;
+  background: var(--nerv-accent);
+  transition: width 0.9s linear;
+}
+
+/* --- level bars ----------------------------------------------------------- */
+.nerv-levels {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 120px;
+  padding-top: 4px;
+}
+
+.nerv-levels i {
+  flex: 1;
+  height: var(--h);
+  min-height: 6px;
+  transform-origin: bottom;
+  background: linear-gradient(180deg, var(--nerv-accent) 0 55%, color-mix(in srgb, var(--nerv-accent) 45%, var(--nm-panel)) 55% 100%);
+  animation: nerv-level var(--d) ease-in-out var(--dl) infinite alternate;
+}
+
+@keyframes nerv-level {
+  from { transform: scaleY(0.35); opacity: 0.55; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+/* --- system map ----------------------------------------------------------- */
+.nerv-map {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 200px;
+}
+
+.nerv-map-wires path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--nerv-accent) 55%, transparent);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+  animation: nerv-dash 1.2s linear infinite;
+}
+
+@keyframes nerv-dash {
+  to { stroke-dashoffset: -18; }
+}
+
+.nerv-map-pulses circle {
+  fill: var(--nerv-accent);
+  filter: drop-shadow(0 0 4px var(--nerv-accent));
+}
+
+.nerv-map-pulses circle.is-red {
+  fill: var(--nerv-red);
+  filter: drop-shadow(0 0 4px var(--nerv-red));
+}
+
+.nerv-map-node rect {
+  fill: #17120d;
+  stroke: var(--nerv-accent);
+  stroke-width: 1.4;
+}
+
+.nerv-map-node text {
+  fill: var(--nerv-accent);
+  font-family: var(--nerv-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+.nerv-map-node.is-red rect {
+  stroke: var(--nerv-red);
+}
+
+.nerv-map-node.is-red text {
+  fill: var(--nerv-red);
+}
+
+/* --- scope ---------------------------------------------------------------- */
+.nerv-scope {
+  width: 100%;
+  height: 110px;
+  display: block;
+}
+
+.nerv-scope-grid path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--nerv-accent) 12%, transparent);
+  stroke-width: 1;
+}
+
+.nerv-scope polyline {
+  fill: none;
+  stroke: var(--nerv-accent);
+  stroke-width: 1.8;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--nerv-accent) 60%, transparent));
+}
+
+/* --- offset strips -------------------------------------------------------- */
+.nerv-strips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nerv-strips i {
+  display: block;
+  height: 10px;
+  background: repeating-linear-gradient(-45deg, var(--nerv-accent) 0 8px, transparent 8px 16px);
+  background-size: 24px 24px;
+  animation: nerv-stripes 1.4s linear infinite;
+  opacity: 0.8;
+}
+
+.nerv-strips i:last-child {
+  height: 6px;
+  background-image: repeating-linear-gradient(-45deg, var(--nerv-red) 0 8px, transparent 8px 16px);
+  opacity: 0.7;
+}
+
+@keyframes nerv-stripes {
+  to { background-position: 24px 0; }
+}
+
+/* --- bottom telemetry strip (window.bottom slot) -------------------------- */
+.nerv-strip {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: color-mix(in srgb, #0d0b09 90%, var(--nerv-accent));
+  border-top: 1.5px solid var(--nerv-accent);
+  color: var(--nerv-accent);
+  font-family: var(--nerv-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.nerv-strip-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--nerv-accent);
+  box-shadow: 0 0 8px var(--nerv-accent);
+  animation: nerv-blink 1.2s steps(1, end) infinite;
+}
+
+@keyframes nerv-blink {
+  50% { opacity: 0.2; }
+}
+
+.nerv-strip-label {
+  font-family: var(--nerv-display);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.nerv-strip-ticker {
+  flex: 1;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+.nerv-strip-track {
+  display: inline-flex;
+  gap: 10px;
+  white-space: nowrap;
+  animation: nerv-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.nerv-strip-track b {
+  color: var(--nerv-red);
+  font-weight: 400;
+}
+
+@keyframes nerv-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.nerv-strip-clock {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--nerv-accent-bright, var(--nerv-accent));
+}
+
+@media (max-width: 640px) {
+  .nerv-strip-ticker {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nerv-alert-hazard,
+  .nerv-hex-cell,
+  .nerv-levels i,
+  .nerv-map-wires path,
+  .nerv-strips i,
+  .nerv-strip-dot,
+  .nerv-strip-track {
+    animation: none;
+  }
+}
