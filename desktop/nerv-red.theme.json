@@ -1,0 +1,83 @@
+{
+  "$schema": "https://opencode.ai/desktop-theme.json",
+  "name": "NERV — Красный",
+  "id": "nerv-red",
+  "dark": {
+    "palette": {
+      "neutral": "#140e0c",
+      "ink": "#fff6ea",
+      "primary": "#ff2f24",
+      "success": "#6effb5",
+      "warning": "#ffb84d",
+      "error": "#ff3b30",
+      "info": "#7fe6ff"
+    },
+    "overrides": {
+      "background-base": "#0d0b09",
+      "background-weak": "#14110e",
+      "background-strong": "#0d0b09",
+      "background-stronger": "#14110e",
+      "surface-base": "#1c1210",
+      "surface-raised-base": "#17100e",
+      "border-base": "#9c1a13",
+      "border-weak-base": "#5e120e",
+      "border-strong-base": "#e02a1f",
+      "text-base": "#fff6ea",
+      "text-weak": "#ff9a90",
+      "text-weaker": "#c46a60",
+      "text-strong": "#fffaf5",
+      "icon-base": "#ff9a90",
+      "syntax-comment": "#b09a84",
+      "syntax-keyword": "#ff2f24",
+      "syntax-function": "#ff7468",
+      "syntax-variable": "#fff6ea",
+      "syntax-string": "#6effb5",
+      "syntax-number": "#ffb84d",
+      "syntax-type": "#7fe6ff",
+      "syntax-operator": "#ff5a52",
+      "syntax-punctuation": "#f0dcc4",
+      "markdown-heading": "#ff2f24",
+      "markdown-link": "#ff7468",
+      "markdown-strong": "#ffb3aa"
+    }
+  },
+  "light": {
+    "palette": {
+      "neutral": "#fbf3e8",
+      "ink": "#140d08",
+      "primary": "#b8140c",
+      "success": "#1a8a54",
+      "warning": "#d96a12",
+      "error": "#a00e08",
+      "info": "#143d85"
+    },
+    "overrides": {
+      "background-base": "#fbf3e8",
+      "background-weak": "#f3e8d8",
+      "background-strong": "#fffdf8",
+      "background-stronger": "#fffdf8",
+      "surface-base": "#fffdf8",
+      "surface-raised-base": "#ffffff",
+      "border-base": "#d9a39c",
+      "border-weak-base": "#ecd2cc",
+      "border-strong-base": "#b8463c",
+      "text-base": "#140d08",
+      "text-weak": "#8a2318",
+      "text-weaker": "#a8825f",
+      "text-strong": "#080504",
+      "icon-base": "#8a2318",
+      "syntax-comment": "#a8825f",
+      "syntax-keyword": "#b3160f",
+      "syntax-function": "#7a0c07",
+      "syntax-variable": "#140d08",
+      "syntax-string": "#1a8a54",
+      "syntax-number": "#c25a0c",
+      "syntax-type": "#143d85",
+      "syntax-operator": "#7a3a34",
+      "syntax-punctuation": "#4a3323",
+      "markdown-heading": "#b3160f",
+      "markdown-link": "#c4140c",
+      "markdown-strong": "#7a0c07"
+    }
+  }
+}
