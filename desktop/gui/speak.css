@@ -1,0 +1,33 @@
+/* NERV voice: speak button injected next to "copy response". */
+.nerv-speak-btn {
+  flex: none;
+  cursor: pointer !important;
+  margin-inline-start: 0;
+}
+
+.nerv-speak-btn [data-slot="icon-svg"] {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.nerv-speak-btn[data-nerv-state="loading"],
+.nerv-speak-btn[data-nerv-state="playing"] {
+  animation: nerv-speak-pulse 0.9s ease-in-out infinite;
+}
+
+.nerv-speak-btn[data-nerv-state="loading"] .nerv-speak-wave {
+  opacity: 0.35;
+}
+
+.nerv-speak-btn[data-nerv-state="error"] {
+  background: color-mix(in srgb, var(--nerv-red, #e3241b) 32%, #17110c) !important;
+  color: #ff8a7a !important;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nerv-red, #e3241b) 45%, transparent)) !important;
+}
+
+@keyframes nerv-speak-pulse {
+  50% {
+    filter: drop-shadow(0 0 10px var(--nerv-accent, #f08724)) brightness(1.12);
+  }
+}

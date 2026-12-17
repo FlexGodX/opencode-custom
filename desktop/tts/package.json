@@ -1,0 +1,12 @@
+{
+  "name": "nerv-tts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Supertonic 3 TTS helper for OpenCode Desktop (NERV theme)",
+  "dependencies": {
+    "fft.js": "^4.0.3",
+    "js-yaml": "^4.1.0",
+    "onnxruntime-node": "^1.19.2"
+  }
+}

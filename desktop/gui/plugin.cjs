@@ -9,6 +9,8 @@ const ID = "nerv-theme:nerv"
 
 __MONITOR__
 
+__SPEAK__
+
 const safe = (fn) => {
   try {
     return fn()
@@ -34,6 +36,11 @@ const crt = () => {
 const setup = (ctx) => {
   for (const theme of themes) ctx.add(gui.Theme, theme)
   const stop = ctx.options.effects === false ? () => {} : crt()
+  const speakStop = safe(() => nervSpeakInstall(ctx)) || (() => {})
+  const cleanup = () => {
+    safe(stop)
+    safe(speakStop)
+  }
   ctx.add(gui.Style, css)
 
   const icon = safe(() => ctx.icons && ctx.icons.nerv)
@@ -85,13 +92,13 @@ const setup = (ctx) => {
   })
 
   // Pick the theme once; the settings picker keeps the user's later choice.
-  if (typeof localStorage === "undefined" || sessionStorage.getItem("nerv-boot") === "1") return stop
+  if (typeof localStorage === "undefined" || sessionStorage.getItem("nerv-boot") === "1") return cleanup
   sessionStorage.setItem("nerv-boot", "1")
-  if (localStorage.getItem("opencode-theme-id") === ID) return stop
+  if (localStorage.getItem("opencode-theme-id") === ID) return cleanup
   localStorage.setItem("opencode-theme-id", ID)
   localStorage.setItem("opencode-color-scheme", "dark")
   setTimeout(() => location.reload(), 300)
-  return stop
+  return cleanup
 }
 
 exports.default =
