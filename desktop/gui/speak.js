@@ -1,8 +1,9 @@
 // NERV voice: local TTS button next to "copy response" on every assistant text part.
-// Talks to the localhost bridge from desktop/tts/server.mjs (no cloud, no key).
+// Talks to the standalone localhost TTS service in tts/ (no cloud, no key).
 
 const NERV_TTS_URL = "http://127.0.0.1:47831";
-const NERV_TTS_VOICE = "M1";
+// "" = use the service default voice (NERV_TTS_VOICE, else M1); set F1..F5/M1..M5 to override for OpenCode only.
+const NERV_TTS_VOICE = "";
 
 const NERV_SPEAK_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="none" data-slot="icon-svg" aria-hidden="true">' +
@@ -93,7 +94,7 @@ function nervSpeakInstall(ctx) {
       const res = await fetch(NERV_TTS_URL + "/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, voice: NERV_TTS_VOICE }),
+        body: JSON.stringify(NERV_TTS_VOICE ? { text, voice: NERV_TTS_VOICE } : { text }),
       });
       const data = await res.json().catch(() => ({}));
       if (token !== activeToken) return;

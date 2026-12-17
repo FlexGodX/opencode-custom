@@ -9,14 +9,14 @@ Writes:
                                                           Desktop themes (NERV, NERV — Красный, NERV — Mono),
                                                           CRT effects, component skin, NERV monitor,
                                                           "speak response" button
-  ~/.config/opencode/plugins/nerv-theme/tts/              local Supertonic 3 TTS helper
+  ~/.config/opencode/plugins/nerv-theme/tts/              standalone local TTS service from tts/
                                                           (+ npm deps and model assets)
   ~/Library/LaunchAgents/ai.opencode.nerv-tts.plist      localhost TTS bridge (macOS)
   ~/.config/opencode/cli.json                             theme.name = chosen TUI theme (default nerv)
 
 Desktop plugins sources live in desktop/gui/ (plugin.cjs, monitor.js, monitor.css);
-themes in desktop/nerv*.theme.json; styles in desktop/nerv-*.css; TTS in desktop/tts/.
-Re-run this script after editing any of them instead of editing the installed .cjs.
+themes in desktop/nerv*.theme.json; styles in desktop/nerv-*.css; standalone TTS in tts/
+(see tts/README.md). Re-run this script after editing any of them instead of editing the installed .cjs.
 """
 import json
 import os
@@ -25,47 +25,15 @@ import shutil
 import subprocess
 import sys
 import time
-import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.expanduser("~/.config/opencode")
 PLUGIN_DIR = f"{CONFIG}/plugins/nerv-theme"
+TTS_SRC = f"{ROOT}/tts"
 TTS_DIR = f"{PLUGIN_DIR}/tts"
 
 TTS_LABEL = "ai.opencode.nerv-tts"
 TTS_PORT = 47831
-HF_REV = "aafc6e32416a594460b32413efc49d7fe4ce6d46"
-HF_BASE = f"https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/{HF_REV}/"
-TTS_MODEL_FILES = [
-    "onnx/duration_predictor.onnx",
-    "onnx/text_encoder.onnx",
-    "onnx/vector_estimator.onnx",
-    "onnx/vocoder.onnx",
-    "onnx/tts.json",
-    "onnx/unicode_indexer.json",
-] + [f"voice_styles/{v}.json" for v in ("F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5")]
-
-
-def ensure_model(tts_dir):
-    assets = f"{tts_dir}/assets"
-    missing = [f for f in TTS_MODEL_FILES if not os.path.exists(f"{assets}/{f}") or os.path.getsize(f"{assets}/{f}") == 0]
-    if not missing:
-        return True
-    print(f"tts    downloading Supertonic 3 model ({len(missing)} files, ~400 MB)...")
-    for name in missing:
-        dst = f"{assets}/{name}"
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        req = urllib.request.Request(HF_BASE + name, headers={"User-Agent": "opencode-nerv-tts"})
-        tmp = dst + ".part"
-        with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as w:
-            while True:
-                chunk = r.read(1024 * 1024)
-                if not chunk:
-                    break
-                w.write(chunk)
-        os.replace(tmp, dst)
-        print(f"tts    {name} ({os.path.getsize(dst) // 1024} KB)")
-    return True
 
 
 def start_tts_service(node, tts_dir):
@@ -79,6 +47,10 @@ def start_tts_service(node, tts_dir):
     log_path = f"{logs}/nerv-tts.log"
     plist_path = os.path.expanduser(f"~/Library/LaunchAgents/{TTS_LABEL}.plist")
     os.makedirs(os.path.dirname(plist_path), exist_ok=True)
+    env = {"NERV_TTS_PORT": str(TTS_PORT)}
+    for key in ("NERV_TTS_VOICE", "NERV_TTS_LANG", "NERV_TTS_SPEED", "NERV_TTS_STEPS"):
+        if os.environ.get(key):
+            env[key] = os.environ[key]
     with open(plist_path, "wb") as f:
         plistlib.dump(
             {
@@ -89,7 +61,7 @@ def start_tts_service(node, tts_dir):
                 "KeepAlive": {"SuccessfulExit": False},
                 "StandardOutPath": log_path,
                 "StandardErrorPath": log_path,
-                "EnvironmentVariables": {"NERV_TTS_PORT": str(TTS_PORT)},
+                "EnvironmentVariables": env,
             },
             f,
         )
@@ -116,18 +88,17 @@ def install_tts():
         print("tts    SKIP: node/npm not found in PATH (speak button will report TTS unavailable)")
         return
     os.makedirs(TTS_DIR, exist_ok=True)
-    for name in ("helper.js", "speak.mjs", "server.mjs", "package.json"):
-        shutil.copy(f"{ROOT}/desktop/tts/{name}", f"{TTS_DIR}/{name}")
+    for name in ("helper.js", "speak.mjs", "server.mjs", "download.mjs", "package.json", "README.md"):
+        shutil.copy(f"{TTS_SRC}/{name}", f"{TTS_DIR}/{name}")
     if not os.path.isdir(f"{TTS_DIR}/node_modules/onnxruntime-node"):
         print("tts    installing npm dependencies...")
         r = subprocess.run([npm, "install", "--omit=dev", "--no-audit", "--no-fund"], cwd=TTS_DIR)
         if r.returncode != 0:
             print("tts    SKIP: npm install failed")
             return
-    try:
-        ensure_model(TTS_DIR)
-    except Exception as e:
-        print(f"tts    model download failed: {e}")
+    r = subprocess.run([node, f"{TTS_DIR}/download.mjs", "--assets", f"{TTS_DIR}/assets"], cwd=TTS_DIR)
+    if r.returncode != 0:
+        print("tts    SKIP: model download failed")
         return
     start_tts_service(os.path.abspath(node), TTS_DIR)
 

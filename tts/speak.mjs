@@ -1,6 +1,11 @@
-// Local Supertonic 3 speech synthesis. Reads plain text from stdin, writes a
-// WAV, and (with --play) plays it through macOS afplay.
-//   node speak.mjs --play [--voice M1] [--lang auto] [--speed 1.05] [--steps 8]
+// Local Supertonic 3 speech synthesis.
+// Reads plain text from --text/positional args or stdin, writes a WAV, and
+// (with --play) plays it through macOS afplay.
+//   node speak.mjs --play "Привет!"
+//   echo "Hello" | node speak.mjs --out hello.wav
+// Options: [--voice M1] [--lang auto] [--speed 1.05] [--steps 8] [--out file.wav]
+//          [--assets dir] [--no-download] [--voices]
+// Env: NERV_TTS_VOICE, NERV_TTS_LANG, NERV_TTS_SPEED, NERV_TTS_STEPS, NERV_TTS_ASSETS
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,11 +13,24 @@ import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
 import { loadTextToSpeech, loadVoiceStyle, writeWavFile } from "./helper.js";
+import { ensureModel, missingModelFiles } from "./download.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function parseArgs(argv) {
-  const args = { play: false, voice: "M1", lang: "auto", speed: 1.05, steps: 8, out: "" };
+  const args = {
+    play: false,
+    voice: process.env.NERV_TTS_VOICE || "M1",
+    lang: process.env.NERV_TTS_LANG || "auto",
+    speed: Number(process.env.NERV_TTS_SPEED) || 1.05,
+    steps: Number(process.env.NERV_TTS_STEPS) || 8,
+    out: "",
+    assets: process.env.NERV_TTS_ASSETS || path.join(__dirname, "assets"),
+    text: "",
+    download: true,
+    voices: false,
+  };
+  const positional = [];
   for (let i = 2; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--play") args.play = true;
@@ -21,7 +39,14 @@ function parseArgs(argv) {
     else if (arg === "--speed") args.speed = Number(argv[++i]) || args.speed;
     else if (arg === "--steps") args.steps = Number(argv[++i]) || args.steps;
     else if (arg === "--out") args.out = argv[++i] || "";
+    else if (arg === "--assets") args.assets = path.resolve(argv[++i] || args.assets);
+    else if (arg === "--text") args.text = argv[++i] || "";
+    else if (arg === "--no-download") args.download = false;
+    else if (arg === "--voices") args.voices = true;
+    else if (!arg.startsWith("--")) positional.push(arg);
+    else throw new Error("unknown option: " + arg);
   }
+  if (!args.text && positional.length) args.text = positional.join(" ");
   return args;
 }
 
@@ -44,11 +69,20 @@ function cleanText(text) {
     .trim();
 }
 
-function detectLang(text) {
+export function detectLang(text) {
   const cyr = (text.match(/[А-Яа-яЁё]/g) || []).length;
   const lat = (text.match(/[A-Za-z]/g) || []).length;
   if (cyr === 0 && lat === 0) return "en";
   return cyr >= lat * 0.35 ? "ru" : "en";
+}
+
+function availableVoices(assets) {
+  const dir = path.join(assets, "voice_styles");
+  try {
+    return fs.readdirSync(dir).filter((f) => /^[FM][1-5]\.json$/.test(f)).map((f) => f.replace(".json", "")).sort();
+  } catch (e) {
+    return [];
+  }
 }
 
 function playFile(file) {
@@ -70,20 +104,38 @@ function playFile(file) {
 
 async function main() {
   const args = parseArgs(process.argv);
-  const text = cleanText(await readStdin());
+  const assets = args.assets;
+
+  if (args.voices) {
+    const voices = availableVoices(assets);
+    process.stdout.write(JSON.stringify({ voices, default: /^[FM][1-5]$/.test(args.voice) ? args.voice : "M1" }) + "\n");
+    return;
+  }
+
+  const rawText = args.text || (await readStdin());
+  const text = cleanText(rawText);
   if (!text) {
     process.stderr.write("nerv-tts: empty text\n");
     process.exit(2);
   }
+
+  if (missingModelFiles(assets).length) {
+    if (!args.download) {
+      process.stderr.write("nerv-tts: model assets missing in " + assets + " (run node download.mjs)\n");
+      process.exit(3);
+    }
+    await ensureModel(assets, { log: (line) => process.stderr.write("nerv-tts: " + line + "\n") });
+  }
+
   const lang = args.lang === "auto" ? detectLang(text) : args.lang;
-  const voice = /^[FM][1-5]$/.test(args.voice) ? args.voice : "M1";
-  const assets = path.join(__dirname, "assets");
-  const onnxDir = path.join(assets, "onnx");
-  const voicePath = path.join(assets, "voice_styles", voice + ".json");
-  if (!fs.existsSync(path.join(onnxDir, "vocoder.onnx")) || !fs.existsSync(voicePath)) {
-    process.stderr.write("nerv-tts: model assets missing; run desktop/install.py\n");
+  const voices = availableVoices(assets);
+  const voice = /^[FM][1-5]$/.test(args.voice) && voices.includes(args.voice) ? args.voice : voices.includes("M1") ? "M1" : voices[0];
+  if (!voice) {
+    process.stderr.write("nerv-tts: no voice styles found in " + assets + "\n");
     process.exit(3);
   }
+  const onnxDir = path.join(assets, "onnx");
+  const voicePath = path.join(assets, "voice_styles", voice + ".json");
 
   process.stdout.write(JSON.stringify({ state: "loading" }) + "\n");
   const tts = await loadTextToSpeech(onnxDir, false);

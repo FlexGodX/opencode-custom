@@ -1,17 +1,20 @@
-// Tiny localhost bridge between the OpenCode Desktop GUI plugin and the local
-// Supertonic 3 helper. It keeps no model in memory: each /speak spawns
-// speak.mjs (loads ~0.4 s, synthesizes, plays via afplay), so idle RAM is only
-// this Node process. One request speaks at a time; /stop or a new /speak kills
-// the previous playback.
+// Localhost HTTP service for Supertonic 3 TTS. Reusable from any app:
+//   POST /speak  { text, voice?, lang?, speed?, steps?, wait? }
+//   POST /stop   stops current playback/synthesis
+//   GET  /status { ok, playing, voice, ... }
+//   GET  /voices { voices, default }
+// The model is not kept in memory: each /speak spawns speak.mjs, which loads
+// (~0.4 s), synthesizes and plays via afplay, so idle RAM is only this process.
 import http from "node:http";
-import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const HOST = "127.0.0.1";
+const HOST = process.env.NERV_TTS_HOST || "127.0.0.1";
 const PORT = Number(process.env.NERV_TTS_PORT || 47831);
+const DEFAULT_VOICE = /^[FM][1-5]$/.test(process.env.NERV_TTS_VOICE || "") ? process.env.NERV_TTS_VOICE : "M1";
+const ASSETS = process.env.NERV_TTS_ASSETS ? path.resolve(process.env.NERV_TTS_ASSETS) : path.join(__dirname, "assets");
 const MAX_BODY = 2 * 1024 * 1024;
 
 let current = null; // { child, res, stderr, done }
@@ -59,6 +62,16 @@ function readJson(req) {
   });
 }
 
+function speakArgs(body) {
+  const args = ["--voice", /^[FM][1-5]$/.test(String(body.voice || "")) ? body.voice : DEFAULT_VOICE, "--assets", ASSETS];
+  if (body.lang && /^(auto|[a-z]{2,3})$/.test(String(body.lang))) args.push("--lang", String(body.lang));
+  const speed = Number(body.speed);
+  if (Number.isFinite(speed) && speed >= 0.5 && speed <= 2) args.push("--speed", String(speed));
+  const steps = Number(body.steps);
+  if (Number.isInteger(steps) && steps >= 4 && steps <= 16) args.push("--steps", String(steps));
+  return args;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://" + HOST);
   if (req.method === "OPTIONS") {
@@ -70,8 +83,19 @@ const server = http.createServer(async (req, res) => {
     res.end();
     return;
   }
-  if (url.pathname === "/status") {
-    end(res, 200, { ok: true, playing: !!current });
+  if (url.pathname === "/status" || url.pathname === "/health") {
+    end(res, 200, { ok: true, playing: !!current, voice: DEFAULT_VOICE, host: HOST, port: PORT });
+    return;
+  }
+  if (url.pathname === "/voices") {
+    const child = spawn(process.execPath, [path.join(__dirname, "speak.mjs"), "--voices", "--voice", DEFAULT_VOICE, "--assets", ASSETS], { cwd: __dirname });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.on("error", () => end(res, 500, { ok: false, error: "voices failed" }));
+    child.on("exit", () => {
+      try { end(res, 200, JSON.parse(out || "{}")); }
+      catch (e) { end(res, 500, { ok: false, error: "voices failed" }); }
+    });
     return;
   }
   if (url.pathname === "/stop" && req.method === "POST") {
@@ -96,16 +120,19 @@ const server = http.createServer(async (req, res) => {
     end(res, 400, { ok: false, error: "empty text" });
     return;
   }
-  const voice = /^[FM][1-5]$/.test(String(body.voice || "")) ? body.voice : "M1";
 
   stopCurrent("replaced");
   const entry = { child: null, res, stderr: "", done: false };
-  const child = spawn(process.execPath, [path.join(__dirname, "speak.mjs"), "--play", "--voice", voice], {
+  const child = spawn(process.execPath, [path.join(__dirname, "speak.mjs"), "--play", ...speakArgs(body)], {
     cwd: __dirname,
     stdio: ["pipe", "pipe", "pipe"],
   });
   entry.child = child;
   current = entry;
+  if (body.wait === false) {
+    end(res, 202, { ok: true, started: true });
+    entry.res = null;
+  }
   child.stderr.on("data", (d) => {
     entry.stderr = (entry.stderr + d.toString()).slice(-4000);
   });
@@ -114,17 +141,17 @@ const server = http.createServer(async (req, res) => {
     if (entry.done) return;
     entry.done = true;
     if (current === entry) current = null;
-    end(res, 500, { ok: false, error: "spawn failed: " + (err.message || err) });
+    end(entry.res, 500, { ok: false, error: "spawn failed: " + (err.message || err) });
   });
   child.on("exit", (code, signal) => {
     if (entry.done) return;
     entry.done = true;
     if (current === entry) current = null;
     if (code === 0) {
-      end(res, 200, { ok: true });
+      end(entry.res, 200, { ok: true });
     } else {
       const err = (entry.stderr.split("\n").filter(Boolean).pop() || "").slice(0, 500);
-      end(res, 500, { ok: false, error: err || "tts exited with code " + code + " signal " + (signal || "") });
+      end(entry.res, 500, { ok: false, error: err || "tts exited with code " + code + " signal " + (signal || "") });
     }
   });
   child.stdin.on("error", () => {});

@@ -1,0 +1,20 @@
+{
+  "name": "local-supertonic-tts",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone local Supertonic 3 TTS: CLI + localhost HTTP service (ONNX CPU)",
+  "scripts": {
+    "start": "node server.mjs",
+    "download": "node download.mjs",
+    "voices": "node speak.mjs --voices"
+  },
+  "dependencies": {
+    "fft.js": "^4.0.3",
+    "js-yaml": "^4.1.0",
+    "onnxruntime-node": "^1.19.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

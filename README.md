@@ -104,14 +104,16 @@ TUI эффектов не умеет: в теме только цвета. В `c
 
 Движок — **Supertonic 3** (Supertone, ~99M параметров, ONNX Runtime на CPU, 31 язык включая русский; веса `supertone-oss-archive/supertonic-3` на Hugging Face, репозиторий архивирован в сентябре 2026, но модель и пакеты доступны). Выбран как самый лёгкий из актуальных на декабрь 2026: модель ~400 МБ, пиковый RSS ~0.6 ГБ и ~4–5× реального времени на M5 **только во время синтеза**, в простое модель в памяти не висит (мост — ~50 МБ RSS).
 
+Сервис вынесен в самостоятельную папку [`tts/`](tts/README.md) (свой `package.json`, CLI, HTTP API `/speak`, `/stop`, `/status`, `/voices`, конфиг через env и аргументы) — её можно копировать в другие проекты и запускать отдельно, а OpenCode использует её как тонкий HTTP-клиент.
+
 Как устроено:
 
 - `desktop/gui/speak.js` + `speak.css` — кнопка в GUI-плагине, шлёт текст на `http://127.0.0.1:47831/speak` (или `/stop`);
-- `desktop/tts/server.mjs` — локальный мост на 127.0.0.1; на каждый `/speak` запускает `speak.mjs --play` и убивает прошлое воспроизведение;
-- `desktop/tts/speak.mjs` + `helper.js` — синтез Supertonic 3 в WAV и проигрывание через macOS `afplay` (нужен `node`/`npm` в PATH);
-- `python3 desktop/install.py` копирует TTS в `~/.config/opencode/plugins/nerv-theme/tts/`, при первом запуске ставит npm-зависимости и скачивает модель (~400 МБ) с закреплённого ревизией коммита HF, затем поднимает LaunchAgent `ai.opencode.nerv-tts` (`~/Library/LaunchAgents/ai.opencode.nerv-tts.plist`, лог `~/Library/Logs/nerv-tts.log`).
+- `tts/server.mjs` — локальный HTTP-сервис на 127.0.0.1; на каждый `/speak` запускает `speak.mjs --play` и убивает прошлое воспроизведение; голос по умолчанию — `NERV_TTS_VOICE` (или `M1`);
+- `tts/speak.mjs` + `helper.js` + `download.mjs` — синтез Supertonic 3 в WAV, проигрывание через macOS `afplay` (нужен `node`/`npm` в PATH) и загрузка модели (~400 МБ) с закреплённого ревизией коммита HF;
+- `python3 desktop/install.py` копирует `tts/` в `~/.config/opencode/plugins/nerv-theme/tts/`, при первом запуске ставит npm-зависимости и докачивает модель, затем поднимает LaunchAgent `ai.opencode.nerv-tts` (`~/Library/LaunchAgents/ai.opencode.nerv-tts.plist`, лог `~/Library/Logs/nerv-tts.log`).
 
-Сменить голос: `NERV_TTS_VOICE` в `desktop/gui/speak.js` (`F1`–`F5`, `M1`–`M5`), затем снова `install.py`. Отключить: `launchctl bootout gui/$(id -u)/ai.opencode.nerv-tts`, удалить `~/Library/LaunchAgents/ai.opencode.nerv-tts.plist` и убрать `speak.css`/`speak.js`/`tts` из исходников перед переустановкой. После установки перезапусти OpenCode Desktop.
+Сменить голос для OpenCode: `NERV_TTS_VOICE=F1 python3 desktop/install.py` (`F1`–`F5`, `M1`–`M5`; также можно задать `NERV_TTS_LANG`/`NERV_TTS_SPEED`/`NERV_TTS_STEPS` или переопределить голос в `desktop/gui/speak.js`). Для других проектов достаточно HTTP API или CLI из `tts/README.md`. Отключить: `launchctl bootout gui/$(id -u)/ai.opencode.nerv-tts`, удалить `~/Library/LaunchAgents/ai.opencode.nerv-tts.plist` и убрать `speak.css`/`speak.js` перед переустановкой. После установки перезапусти OpenCode Desktop.
 
 ## Файлы
 
@@ -125,7 +127,7 @@ TUI эффектов не умеет: в теме только цвета. В `c
 - `desktop/nerv-buttons.css` — кнопки в стиле NERV: скошенные углы, без обводок.
 - `desktop/nerv-typography.css` — привязка шрифтов к ролям; `desktop/nerv-fonts.css` — вшитые шрифты (генерит `build_fonts.py`).
 - `desktop/gui/` — исходники GUI-плагина: `plugin.cjs`, `monitor.js`, `monitor.css`, `speak.js`, `speak.css`.
-- `desktop/tts/` — локальный TTS: `speak.mjs`, `server.mjs`, `helper.js`, `package.json`.
+- `tts/` — самостоятельный локальный TTS-сервис (см. `tts/README.md`): `speak.mjs`, `server.mjs`, `download.mjs`, `helper.js`, `package.json`.
 - `desktop/nerv-red.theme.json` — запасная тема «NERV — Красный» (красный акцент).
 
 ## Откат
