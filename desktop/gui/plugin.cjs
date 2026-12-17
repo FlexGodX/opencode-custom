@@ -84,10 +84,13 @@ const setup = (ctx) => {
     ctx.add(gui.SettingsPage, page)
   })
 
-  // Pick the theme once; the settings picker keeps the user's later choice.
-  if (typeof localStorage === "undefined" || sessionStorage.getItem("nerv-boot") === "1") return stop
-  sessionStorage.setItem("nerv-boot", "1")
-  if (localStorage.getItem("opencode-theme-id") === ID) return stop
+  // Pick the NERV theme once on a fresh install; any later choice (orange,
+  // red, mono or another theme) is kept across restarts.
+  if (typeof localStorage === "undefined") return stop
+  if (localStorage.getItem("nerv-boot-picked") === "1") return stop
+  localStorage.setItem("nerv-boot-picked", "1")
+  const current = localStorage.getItem("opencode-theme-id")
+  if (current && current.indexOf("nerv-theme:") === 0) return stop
   localStorage.setItem("opencode-theme-id", ID)
   localStorage.setItem("opencode-color-scheme", "dark")
   setTimeout(() => location.reload(), 300)

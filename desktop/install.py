@@ -17,6 +17,7 @@ script after editing any of them instead of editing the installed .cjs.
 import json
 import os
 import shutil
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.expanduser("~/.config/opencode")
@@ -31,8 +32,13 @@ def main():
 
     cli_path = f"{CONFIG}/cli.json"
     cli = json.load(open(cli_path))
+    tui_theme = sys.argv[1] if len(sys.argv) > 1 else "nerv"
+    if not os.path.exists(f"{ROOT}/themes/{tui_theme}.json"):
+        raise SystemExit(f"unknown TUI theme: {tui_theme} (available: " + ", ".join(
+            sorted(n[:-5] for n in os.listdir(f"{ROOT}/themes") if n.endswith(".json"))
+        ) + ")")
     cli.setdefault("theme", {})
-    cli["theme"]["name"] = "nerv"
+    cli["theme"]["name"] = tui_theme
     cli["theme"]["mode"] = "dark"
     cli["animations"] = True
     cli["cursor"] = {"style": "block", "blinking": True}
@@ -40,14 +46,14 @@ def main():
 
     # Desktop
     themes = []
-    for name in ("nerv.theme.json", "nerv-red.theme.json"):
+    for name in ("nerv.theme.json", "nerv-red.theme.json", "nerv-mono.theme.json"):
         theme = json.load(open(f"{ROOT}/desktop/{name}"))
         theme.pop("$schema", None)
         themes.append(theme)
     css = "\n".join(
         open(f"{ROOT}/desktop/{name}").read()
         for name in ("nerv-fonts.css", "nerv-typography.css", "nerv-effects.css", "nerv-components.css", "nerv-buttons.css")
-    ) + "\n" + open(f"{ROOT}/desktop/gui/monitor.css").read()
+    ) + "\n" + open(f"{ROOT}/desktop/gui/monitor.css").read() + "\n" + open(f"{ROOT}/desktop/nerv-mono.css").read()
     monitor = open(f"{ROOT}/desktop/gui/monitor.js").read()
     template = open(f"{ROOT}/desktop/gui/plugin.cjs").read()
     body = (
@@ -59,8 +65,8 @@ def main():
     os.makedirs(plugin_dir, exist_ok=True)
     open(f"{plugin_dir}/gui-experimental.cjs", "w").write(body)
 
-    print(f"tui    {CONFIG}/themes/nerv.json")
-    print(f"cli    {cli_path}: theme=nerv, animations, block cursor")
+    print(f"tui    {CONFIG}/themes/{tui_theme}.json")
+    print(f"cli    {cli_path}: theme={tui_theme}, animations, block cursor")
     print(f"gui    {plugin_dir}/gui-experimental.cjs")
     print("restart OpenCode Desktop to pick up the plugin")
 
