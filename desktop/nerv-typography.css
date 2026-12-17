@@ -76,14 +76,13 @@ kbd,
 }
 
 /* --- comfortable font scale ----------------------------------------------
-   One step up from the previous compact scale (app defaults 14/13/16/20 px,
-   inputs 15 px): larger than before, still not oversized. */
+   One more step up: base/UI 15/14 px, inputs 16 px, still not oversized. */
 html,
 :root {
-  --font-size-base: 14px !important;
-  --font-size-small: 13px !important;
-  --font-size-large: 16px !important;
-  --font-size-x-large: 20px !important;
+  --font-size-base: 15px !important;
+  --font-size-small: 14px !important;
+  --font-size-large: 17px !important;
+  --font-size-x-large: 21px !important;
 }
 
 /* The app hardcodes these sizes in px, so the tokens above do not reach them. */
@@ -91,12 +90,12 @@ input:not([type="checkbox"]):not([type="radio"]),
 textarea,
 select,
 [contenteditable="true"] {
-  font-size: 15px !important;
+  font-size: 16px !important;
 }
 
 input::placeholder,
 textarea::placeholder {
-  font-size: 13px !important;
+  font-size: 14px !important;
 }
 
 [data-component="button-v2"],
@@ -118,24 +117,24 @@ textarea::placeholder {
 [data-titlebar-tab][data-orientation="vertical"] [data-slot="tab-link"],
 [data-titlebar-tab][data-orientation="vertical"] [data-slot="tab-project"],
 [data-project-name="true"] [data-slot="home-session-labels"] > * {
-  font-size: 13px !important;
+  font-size: 14px !important;
 }
 
 [data-component="input"] [data-slot="input-input"],
 [data-component="list"] [data-slot="list-item"],
 [data-component="tabs"] [data-slot="tabs-trigger-wrapper"],
 [data-slot="message-nav-title-preview"] {
-  font-size: 14px !important;
+  font-size: 15px !important;
 }
 
 [data-component="markdown"] h1 {
-  font-size: 17px;
+  font-size: 18px;
 }
 
 [data-component="markdown"] h2 {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 [data-component="markdown"] :is(h3, h4, h5, h6) {
-  font-size: 14px;
+  font-size: 15px;
 }
