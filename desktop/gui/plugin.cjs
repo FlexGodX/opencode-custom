@@ -51,7 +51,7 @@ const setup = (ctx) => {
     ctx.add(gui.Slot, {
       at: "window.bottom",
       order: 50,
-      render: () => safe(nervBuildStrip) || null,
+      render: () => safe(() => nervBuildStrip(ctx)) || null,
     }),
   )
 

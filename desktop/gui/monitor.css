@@ -496,8 +496,23 @@
 }
 
 .nerv-strip-track b {
+  color: #fff8e6;
+  font-weight: 500;
+}
+
+.nerv-strip-track i {
   color: var(--nerv-red);
-  font-weight: 400;
+  font-style: normal;
+}
+
+.nerv-strip.is-busy .nerv-strip-dot {
+  background: var(--nerv-red);
+  box-shadow: 0 0 8px var(--nerv-red);
+  animation-duration: 0.5s;
+}
+
+.nerv-strip.is-busy .nerv-strip-label {
+  color: var(--nerv-red);
 }
 
 @keyframes nerv-marquee {

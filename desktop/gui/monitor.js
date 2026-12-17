@@ -246,30 +246,95 @@ function nervBuildMonitor() {
   return root;
 }
 
-function nervBuildStrip() {
+function nervBuildStrip(ctx) {
   const bar = document.createElement("div");
   bar.className = "nerv-strip";
+  bar.id = "nerv-strip";
   bar.setAttribute("aria-hidden", "true");
   bar.innerHTML = `
     <span class="nerv-strip-dot"></span>
-    <span class="nerv-strip-label">СИСТЕМА: НОРМА</span>
-    <div class="nerv-strip-ticker"><div class="nerv-strip-track">
-      <span>КАНАЛ СВЯЗИ АКТИВЕН</span><b>///</b>
-      <span>УРОВЕНЬ СИНХРОНИЗАЦИИ 87.4%</span><b>///</b>
-      <span>ПОСТОРОННИХ ОБЪЕКТОВ НЕ ОБНАРУЖЕНО</span><b>///</b>
-      <span>ПРОТОКОЛ 07</span><b>///</b>
-      <span>КАНАЛ СВЯЗИ АКТИВЕН</span><b>///</b>
-      <span>УРОВЕНЬ СИНХРОНИЗАЦИИ 87.4%</span><b>///</b>
-      <span>ПОСТОРОННИХ ОБЪЕКТОВ НЕ ОБНАРУЖЕНО</span><b>///</b>
-      <span>ПРОТОКОЛ 07</span><b>///</b>
-    </div></div>
+    <span class="nerv-strip-label" data-strip-state>СИСТЕМА: НОРМА</span>
+    <div class="nerv-strip-ticker"><div class="nerv-strip-track" data-strip-track></div></div>
     <span class="nerv-strip-clock" data-strip-clock>--:--:--</span>
   `;
+  const track = bar.querySelector("[data-strip-track]");
   const clock = bar.querySelector("[data-strip-clock]");
+  const state = bar.querySelector("[data-strip-state]");
+  const esc = (v) => String(v).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const text = (el) => ((el && el.textContent) || "").replace(/\s+/g, " ").trim();
+  const LEVEL = /^(max|high|medium|low|min|макс|высокий|средний|низкий)$/i;
+  const AGENT = /^(build|plan|general|explore|review|сборка|план)$/i;
+  const COMPACT = /^\d[\d\s.,]*\s*(тыс\.?|млн|k|m)$/i;
+
+  const snapshot = () => {
+    const out = [];
+    const add = (k, v) => {
+      if (v !== undefined && v !== null && String(v).length) out.push([k, String(v)]);
+    };
+    let sess = null, tabs = [], srv = null;
+    try { sess = ctx.sessions && ctx.sessions.current && ctx.sessions.current(); } catch (e) {}
+    try { tabs = (ctx.tabs && ctx.tabs.list && ctx.tabs.list()) || []; } catch (e) {}
+    try {
+      const ids = (ctx.servers && ctx.servers.list && ctx.servers.list()) || [];
+      srv = ids.length && ctx.servers.get ? ctx.servers.get(ids[0]) : null;
+    } catch (e) {}
+
+    // live values from the app DOM (model pill, reasoning level, token counter)
+    let model = "", level = "", agent = "", tokens = "";
+    try {
+      for (const b of document.querySelectorAll('[data-component="button-v2"]')) {
+        if (b.closest("#nerv-strip")) continue;
+        const t = text(b);
+        if (!model && t.includes(" / ") && t.length > 8) model = t;
+        else if (!level && t.length <= 10 && LEVEL.test(t)) level = t;
+        else if (!agent && t.length <= 12 && AGENT.test(t)) agent = t;
+      }
+    } catch (e) {}
+    let busy = false;
+    try {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        const p = node.parentElement;
+        if (!p || p.closest("#nerv-strip") || p.closest('[contenteditable="true"]') || p.closest("textarea")) continue;
+        const t = (node.nodeValue || "").trim();
+        if (!t) continue;
+        if (!tokens && t.length <= 14 && COMPACT.test(t)) tokens = t;
+        if (!busy && /^(Работает|Working|Running|Выполняется)$/i.test(t)) busy = true;
+        if (tokens && busy) break;
+      }
+    } catch (e) {}
+
+    if (sess && sess.id) add("СЕАНС", "#" + String(sess.id).replace(/^ses_/i, "").slice(0, 6).toUpperCase());
+    if (sess && sess.directory) add("ПРОЕКТ", String(sess.directory).split("/").filter(Boolean).pop());
+    if (model) add("МОДЕЛЬ", model + (level ? " · " + level : ""));
+    if (agent) add("АГЕНТ", agent);
+    if (tokens) add("КОНТЕКСТ", tokens);
+    add("ВКЛАДОК", String(tabs.length));
+    add("СТАТУС", busy ? "РАБОТАЕТ" : "ГОТОВ");
+    if (srv && srv.name) add("СЕРВЕР", srv.name);
+    else if (sess && sess.local !== undefined) add("СЕРВЕР", sess.local ? "ЛОКАЛЬНЫЙ" : "УДАЛЁННЫЙ");
+    if (ctx.app && ctx.app.version) add("OpenCode", "v" + ctx.app.version);
+    try {
+      if (ctx.appearance && ctx.appearance.mode) add("ТЕМА", ctx.appearance.mode() === "dark" ? "ТЁМНАЯ" : "СВЕТЛАЯ");
+    } catch (e) {}
+    return { items: out, busy };
+  };
+
   const paint = () => {
+    try {
+      const { items, busy } = snapshot();
+      const html = items.map(([k, v]) => `<span>${esc(k)}: <b>${esc(v)}</b></span>`).join("<i>///</i>");
+      if (track.dataset.sig !== html) {
+        track.dataset.sig = html;
+        track.innerHTML = html + "<i>///</i>" + html;
+      }
+      if (state) state.textContent = busy ? "СИСТЕМА: РАБОТА" : "СИСТЕМА: НОРМА";
+      bar.classList.toggle("is-busy", busy);
+    } catch (e) {}
     const d = new Date();
     const p = (n) => String(n).padStart(2, "0");
-    clock.textContent = p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+    if (clock) clock.textContent = p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
   };
   paint();
   nervTicker(bar, 1000, paint);
