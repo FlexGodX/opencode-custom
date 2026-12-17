@@ -141,7 +141,7 @@ select {
   color: var(--nerv-accent);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* --- form controls ------------------------------------------------------- */
@@ -159,7 +159,7 @@ textarea:focus {
 [data-slot="input-label"] {
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--nerv-muted);
 }
 
