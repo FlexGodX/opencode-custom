@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Install the NERV theme for OpenCode (TUI + Desktop) with local TTS.
 
-  python3 desktop/install.py
+  python3 desktop/install.py [nerv|nerv-mono]
 
 Writes:
-  ~/.config/opencode/themes/nerv.json                     TUI theme
+  ~/.config/opencode/themes/*.json                     TUI themes (nerv, nerv-mono)
   ~/.config/opencode/plugins/nerv-theme/gui-experimental.cjs
-                                                          Desktop theme, CRT effects,
-                                                          component skin, NERV monitor,
+                                                          Desktop themes (NERV, NERV — Красный, NERV — Mono),
+                                                          CRT effects, component skin, NERV monitor,
                                                           "speak response" button
   ~/.config/opencode/plugins/nerv-theme/tts/              local Supertonic 3 TTS helper
                                                           (+ npm deps and model assets)
   ~/Library/LaunchAgents/ai.opencode.nerv-tts.plist      localhost TTS bridge (macOS)
-  ~/.config/opencode/cli.json                             theme.name = nerv
+  ~/.config/opencode/cli.json                             theme.name = chosen TUI theme (default nerv)
 
 Desktop plugins sources live in desktop/gui/ (plugin.cjs, monitor.js, monitor.css);
 themes in desktop/nerv*.theme.json; styles in desktop/nerv-*.css; TTS in desktop/tts/.
@@ -141,8 +141,13 @@ def main():
 
     cli_path = f"{CONFIG}/cli.json"
     cli = json.load(open(cli_path))
+    tui_theme = sys.argv[1] if len(sys.argv) > 1 else "nerv"
+    if not os.path.exists(f"{ROOT}/themes/{tui_theme}.json"):
+        raise SystemExit(f"unknown TUI theme: {tui_theme} (available: " + ", ".join(
+            sorted(n[:-5] for n in os.listdir(f"{ROOT}/themes") if n.endswith(".json"))
+        ) + ")")
     cli.setdefault("theme", {})
-    cli["theme"]["name"] = "nerv"
+    cli["theme"]["name"] = tui_theme
     cli["theme"]["mode"] = "dark"
     cli["animations"] = True
     cli["cursor"] = {"style": "block", "blinking": True}
@@ -150,20 +155,15 @@ def main():
 
     # Desktop
     themes = []
-    for name in ("nerv.theme.json", "nerv-red.theme.json"):
+    for name in ("nerv.theme.json", "nerv-red.theme.json", "nerv-mono.theme.json"):
         theme = json.load(open(f"{ROOT}/desktop/{name}"))
         theme.pop("$schema", None)
         themes.append(theme)
     css = "\n".join(
         open(f"{ROOT}/desktop/{name}").read()
-        for name in (
-            "nerv-fonts.css",
-            "nerv-typography.css",
-            "nerv-effects.css",
-            "nerv-components.css",
-            "nerv-buttons.css",
-        )
-    ) + "\n" + open(f"{ROOT}/desktop/gui/monitor.css").read() + "\n" + open(f"{ROOT}/desktop/gui/speak.css").read()
+        for name in ("nerv-fonts.css", "nerv-typography.css", "nerv-effects.css", "nerv-components.css", "nerv-buttons.css")
+    ) + "\n" + open(f"{ROOT}/desktop/gui/monitor.css").read() + "\n" + open(f"{ROOT}/desktop/nerv-mono.css").read()
+    css += "\n" + open(f"{ROOT}/desktop/gui/speak.css").read()
     monitor = open(f"{ROOT}/desktop/gui/monitor.js").read()
     speak = open(f"{ROOT}/desktop/gui/speak.js").read()
     template = open(f"{ROOT}/desktop/gui/plugin.cjs").read()
@@ -178,8 +178,8 @@ def main():
 
     install_tts()
 
-    print(f"tui    {CONFIG}/themes/nerv.json")
-    print(f"cli    {cli_path}: theme=nerv, animations, block cursor")
+    print(f"tui    {CONFIG}/themes/{tui_theme}.json")
+    print(f"cli    {cli_path}: theme={tui_theme}, animations, block cursor")
     print(f"gui    {PLUGIN_DIR}/gui-experimental.cjs")
     print("restart OpenCode Desktop to pick up the plugin")
 

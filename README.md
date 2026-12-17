@@ -14,16 +14,26 @@
 | красный — алармы, error-card, рейка тоста, danger-кнопки, «аварийный» алерт | `#e3241b` |
 | mint / blue | `#5ee39b` / `#4c96ff` |
 
+## Тема «NERV — Mono»
+
+Отдельная монохромная тема в стиле **Mono** из EVA-UI (`https://www.ff.bio/ui/evangelion?theme=mono`): чистая серая шкала без оранжевого/красного/зелёного, фон `#0a0a0a`, карточки `#171717` / `#212121`, акцент `#e9e9e9`, белый `#fff`, приглушённый `#a1a1a1`, рамки `#ffffff1a` / `#ffffff29`, «аларм» — инверсная белая плашка с тёмным текстом. Без свечения, скан-линий и halation; плоские рамки 1 px.
+
+Переключение:
+
+- **Desktop** — Settings → Appearance → Theme → **NERV — Mono** (или обратно **NERV**). Выбор запоминается приложением.
+- **TUI** — `python3 desktop/install.py nerv-mono` (обратно: `python3 desktop/install.py nerv`); либо вручную `theme.name = "nerv-mono"` в `~/.config/opencode/cli.json`.
+
 ## Установка
 
 ```sh
-python3 desktop/install.py
+python3 desktop/install.py            # TUI: nerv (оранжевая)
+python3 desktop/install.py nerv-mono  # TUI: монохромная
 ```
 
 Скрипт кладёт:
 
-- `~/.config/opencode/themes/nerv.json` — тема TUI, включает её в `cli.json` (`theme.name = nerv`, `mode = dark`);
-- `~/.config/opencode/plugins/nerv-theme/gui-experimental.cjs` — GUI-плагин, который регистрирует тему в Settings → Appearance → Theme.
+- `~/.config/opencode/themes/nerv.json` и `nerv-mono.json` — темы TUI, выбранная включается в `cli.json` (`theme.name`, `mode = dark`);
+- `~/.config/opencode/plugins/nerv-theme/gui-experimental.cjs` — GUI-плагин, который регистрирует темы **NERV**, **NERV — Красный** и **NERV — Mono** в Settings → Appearance → Theme.
 
 TUI подхватывает тему сразу (новый запуск `opencode`). Desktop нужно перезапустить — после этого тема NERV выберется сама, дальше выбор темы запоминает приложение.
 
@@ -88,20 +98,39 @@ TUI шрифт не контролирует — его задаёт терми�
 
 TUI эффектов не умеет: в теме только цвета. В `cli.json` включены `animations: true` и блочный мигающий курсор — это максимум, что даёт интерфейс.
 
+## Озвучка ответов (локальный TTS, Desktop)
+
+У каждого текстового ответа ассистента рядом с кнопкой «Копировать ответ» появляется кнопка с динамиком — **озвучить ответ**. Повторный клик останавливает воспроизведение; код-блоки (`pre`) не читаются; язык определяется сам (кириллица → `ru`, иначе `en`), голос по умолчанию `M1`.
+
+Движок — **Supertonic 3** (Supertone, ~99M параметров, ONNX Runtime на CPU, 31 язык включая русский; веса `supertone-oss-archive/supertonic-3` на Hugging Face, репозиторий архивирован в сентябре 2026, но модель и пакеты доступны). Выбран как самый лёгкий из актуальных на декабрь 2026: модель ~400 МБ, пиковый RSS ~0.6 ГБ и ~4–5× реального времени на M5 **только во время синтеза**, в простое модель в памяти не висит (мост — ~50 МБ RSS).
+
+Как устроено:
+
+- `desktop/gui/speak.js` + `speak.css` — кнопка в GUI-плагине, шлёт текст на `http://127.0.0.1:47831/speak` (или `/stop`);
+- `desktop/tts/server.mjs` — локальный мост на 127.0.0.1; на каждый `/speak` запускает `speak.mjs --play` и убивает прошлое воспроизведение;
+- `desktop/tts/speak.mjs` + `helper.js` — синтез Supertonic 3 в WAV и проигрывание через macOS `afplay` (нужен `node`/`npm` в PATH);
+- `python3 desktop/install.py` копирует TTS в `~/.config/opencode/plugins/nerv-theme/tts/`, при первом запуске ставит npm-зависимости и скачивает модель (~400 МБ) с закреплённого ревизией коммита HF, затем поднимает LaunchAgent `ai.opencode.nerv-tts` (`~/Library/LaunchAgents/ai.opencode.nerv-tts.plist`, лог `~/Library/Logs/nerv-tts.log`).
+
+Сменить голос: `NERV_TTS_VOICE` в `desktop/gui/speak.js` (`F1`–`F5`, `M1`–`M5`), затем снова `install.py`. Отключить: `launchctl bootout gui/$(id -u)/ai.opencode.nerv-tts`, удалить `~/Library/LaunchAgents/ai.opencode.nerv-tts.plist` и убрать `speak.css`/`speak.js`/`tts` из исходников перед переустановкой. После установки перезапусти OpenCode Desktop.
+
 ## Файлы
 
 - `themes/nerv.json` — тема TUI: полный `base` + `light`/`dark` палитры.
 - `desktop/nerv.theme.json` — тема Desktop: `palette` + `overrides`. Правь её, потом снова `install.py` (плагин генерируется из этого файла).
+- `desktop/nerv-mono.theme.json` — тема Desktop «NERV — Mono» (монохромная палитра).
+- `desktop/nerv-mono.css` — монохромные оверрайды компонентов, кнопок, эффектов и «Монитора NERV» для темы Mono.
+- `themes/nerv-mono.json` — тема TUI «NERV — Mono».
 - `desktop/nerv-effects.css` — CRT-эффекты Desktop, встраиваются в плагин.
 - `desktop/nerv-components.css` — скин компонентов (диалоги, тосты, меню, поля).
 - `desktop/nerv-buttons.css` — кнопки в стиле NERV: скошенные углы, без обводок.
 - `desktop/nerv-typography.css` — привязка шрифтов к ролям; `desktop/nerv-fonts.css` — вшитые шрифты (генерит `build_fonts.py`).
-- `desktop/gui/` — исходники GUI-плагина: `plugin.cjs`, `monitor.js`, `monitor.css`.
+- `desktop/gui/` — исходники GUI-плагина: `plugin.cjs`, `monitor.js`, `monitor.css`, `speak.js`, `speak.css`.
+- `desktop/tts/` — локальный TTS: `speak.mjs`, `server.mjs`, `helper.js`, `package.json`.
 - `desktop/nerv-red.theme.json` — запасная тема «NERV — Красный» (красный акцент).
 
 ## Откат
 
-- TUI: верни `~/.config/opencode/cli.json.bak-before-nerv` или поставь `theme.name` обратно.
+- TUI: верни `~/.config/opencode/cli.json.bak-before-nerv` или поставь `theme.name` обратно (`nerv` / `nerv-mono`).
 - Desktop: Settings → Appearance → Тема → выбери любую другую (или удали `~/.config/opencode/plugins/nerv-theme/`).
 
 Изменения не трогают само приложение OpenCode и переживают его обновления, кроме обновления, ломающего формат GUI-плагинов.
