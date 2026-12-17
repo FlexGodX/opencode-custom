@@ -74,3 +74,68 @@ kbd,
 [data-component="markdown"] :is(code, kbd, samp) {
   font-family: var(--nerv-mono);
 }
+
+/* --- medium font scale ---------------------------------------------------
+   One step down from the app defaults (14/13/16/20 -> 13/12/15/18 px):
+   smaller than stock, still comfortable to read. */
+html,
+:root {
+  --font-size-base: 13px !important;
+  --font-size-small: 12px !important;
+  --font-size-large: 15px !important;
+  --font-size-x-large: 18px !important;
+}
+
+/* The app hardcodes these sizes in px, so the tokens above do not reach them. */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select,
+[contenteditable="true"] {
+  font-size: 14px !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  font-size: 12px !important;
+}
+
+[data-component="button-v2"],
+[data-component="text-input-v2"] [data-slot="text-input-v2-input"],
+[data-component="select-v2"] [data-slot="select-v2-value-text"],
+[data-component="menu-v2-content"] [data-slot="menu-v2-item-content"],
+[data-slot="toast-v2-title"],
+[data-slot="toast-v2-description"],
+[data-component="toast-v2"] [data-slot="toast-v2-title"],
+[data-component="toast-v2"] [data-slot="toast-v2-description"],
+[data-component="tool-trigger"] :is([data-slot="basic-tool-tool-info"], [data-slot="basic-tool-tool-title"], [data-slot="basic-tool-tool-subtitle"], [data-slot="basic-tool-tool-arg"]),
+[data-component="task-tool-card"] :is([data-component="task-tool-title"], [data-slot="basic-tool-tool-subtitle"]),
+[data-component="file-counts"],
+[data-component="bash-output"] [data-slot="bash-pre"] code,
+[data-component="markdown"] :is(table, .highlights),
+[data-component="reasoning-part"] [data-component="markdown"],
+[data-component="dock-prompt"][data-kind="question"] :is([data-slot="question-header-title"], [data-slot="question-text"], [data-slot="question-hint"], [data-slot="option-label"], [data-slot="question-custom-input"]),
+[data-component="dock-prompt"][data-kind="permission"] :is([data-slot="permission-header-title"], [data-slot="permission-hint"], [data-slot="permission-action"]),
+[data-titlebar-tab][data-orientation="vertical"] [data-slot="tab-link"],
+[data-titlebar-tab][data-orientation="vertical"] [data-slot="tab-project"],
+[data-project-name="true"] [data-slot="home-session-labels"] > * {
+  font-size: 12px !important;
+}
+
+[data-component="input"] [data-slot="input-input"],
+[data-component="list"] [data-slot="list-item"],
+[data-component="tabs"] [data-slot="tabs-trigger-wrapper"],
+[data-slot="message-nav-title-preview"] {
+  font-size: 13px !important;
+}
+
+[data-component="markdown"] h1 {
+  font-size: 16px;
+}
+
+[data-component="markdown"] h2 {
+  font-size: 14px;
+}
+
+[data-component="markdown"] :is(h3, h4, h5, h6) {
+  font-size: 13px;
+}
